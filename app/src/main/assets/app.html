@@ -277,27 +277,37 @@
     background:#fff;box-shadow:0 0 0 2px #ffe3ef;
   }
 
-  .toast{
-    position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));
-    transform:translate(-50%,20px) scale(.96);
-    width:auto;max-width:calc(100% - 32px);z-index:60;
-    display:flex;align-items:center;gap:9px;
-    background:#fff;border:1.5px solid #ffc3da;border-radius:22px;
-    padding:10px 14px 10px 10px;
-    box-shadow:0 10px 26px rgba(214,42,101,.16),0 0 0 5px rgba(255,236,244,.65);
-    font-size:11.5px;line-height:1.7;font-weight:700;color:#9c6b7e;
-    opacity:0;pointer-events:none;
-    transition:opacity .22s ease,transform .36s cubic-bezier(.34,1.5,.64,1);
+  .settle-btn{
+    display:block;width:100%;margin-top:10px;height:48px;
+    border-radius:16px;border:2px solid #ff9dc2;
+    background:linear-gradient(135deg,#ff8ab6,#ff5f9e);
+    color:#fff;font-size:14px;font-weight:800;letter-spacing:.02em;
+    box-shadow:0 4px 0 #e8457f;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
   }
-  .toast.show{opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)}
-  .toast::after{
-    content:"";position:absolute;left:24px;bottom:-6px;width:11px;height:11px;
-    background:#fff;border-right:1.5px solid #ffc3da;border-bottom:1.5px solid #ffc3da;
-    transform:rotate(45deg);border-radius:0 0 3px 0;
+  .settle-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #e8457f}
+
+  .settle-dlg{padding:20px 18px 16px}
+  .settle-kicker{font-size:11.5px;font-weight:800;color:#d9467f}
+  .settle-amount{margin-top:6px;font-size:34px;font-weight:800;line-height:1.15;color:#6a4152}
+  .settle-sub{margin-top:3px;font-size:11.5px;font-weight:700;color:#b4798f}
+  .settle-msg{
+    margin-top:12px;padding:10px 12px;border-radius:14px;text-align:left;
+    background:#fff4f9;border:1.5px solid #ffe0ec;
+    font-size:11.5px;line-height:1.65;font-weight:700;color:#c2537d;
   }
-  .toast-avatar{
-    width:30px;height:30px;flex:0 0 auto;border-radius:50%;object-fit:cover;
-    background:#fff;box-shadow:0 0 0 2px #ffe8f1;
+  .settle-ok{width:100%;margin-top:14px;height:44px;border-radius:14px;font-size:13.5px;border:none}
+
+  .heart-fx{
+    position:fixed;z-index:95;pointer-events:none;
+    transform:translate(-50%,-50%);
+    animation:heartUp .85s cubic-bezier(.2,.7,.3,1) forwards;
+  }
+  .heart-fx svg{display:block;width:100%;height:100%}
+  @keyframes heartUp{
+    0%{transform:translate(-50%,-50%) scale(.3);opacity:0}
+    28%{opacity:1;transform:translate(-50%,-62%) scale(1)}
+    100%{transform:translate(calc(-50% + var(--dx)),-165%) scale(.85) rotate(var(--rot));opacity:0}
   }
 
   .dlg-mask{
@@ -393,6 +403,7 @@
       <button class="foot-btn primary" id="fillWorkdays" type="button">全月工作日</button>
       <button class="foot-btn" id="clearMonth" type="button">清空本月</button>
     </div>
+    <button class="settle-btn" id="settleBtn" type="button">结算本月工资</button>
 
     <div class="divider"></div>
 
@@ -444,9 +455,13 @@
   </div>
 </div>
 
-<div class="toast" id="toast" role="status" aria-live="polite">
-  <img class="toast-avatar" id="toastAvatar" alt="">
-  <span id="toastText"></span>
+<div class="dlg-mask" id="settleMask"></div>
+<div class="dlg settle-dlg" id="settleDlg">
+  <div class="settle-kicker" id="settleKicker">本月结算</div>
+  <div class="settle-amount" id="settleAmount">¥0</div>
+  <div class="settle-sub" id="settleSub"></div>
+  <div class="settle-msg" id="settleMsg"></div>
+  <button class="foot-btn primary settle-ok" id="settleOk" type="button">收下啦</button>
 </div>
 
 <div class="dlg-mask" id="dlgMask"></div>
@@ -817,14 +832,39 @@
       });
   });
 
+  /* ---------- 本月结算 ---------- */
+  function closeSettle() {
+    $('settleMask').classList.remove('show');
+    $('settleDlg').classList.remove('show');
+    syncLock();
+  }
+
+  $('settleBtn').addEventListener('click', function () {
+    var ym = ymOf(view.y, view.m);
+    var rec = state.records[ym];
+    if (!rec || !Object.keys(rec).length) {
+      openDialog('还没有记录哦',
+        view.y + '年' + (view.m + 1) + '月 还没有出勤记录，先在日历上点几天再来结算吧～',
+        '知道啦', null);
+      return;
+    }
+    $('settleKicker').textContent = view.y + '年' + (view.m + 1) + '月 · 本月结算';
+    $('settleAmount').textContent = '¥' + money(monthMoney(ym));
+    $('settleSub').textContent = days(monthDays(ym)) + ' 天出勤 · ' +
+      (state.mode === 'custom' ? '按天设薪' : '日薪 ¥' + money(state.dailyWage));
+    $('settleMsg').textContent = PRAISE;
+    $('settleMask').classList.add('show');
+    $('settleDlg').classList.add('show');
+    syncLock();
+  });
+  $('settleOk').addEventListener('click', closeSettle);
+  $('settleMask').addEventListener('click', closeSettle);
+
   var wageInput = $('wageInput');
   wageInput.value = state.dailyWage;
-  var lastMainWage = state.dailyWage;
   wageInput.addEventListener('input', function () {
     var v = parseFloat(wageInput.value);
     if (!isFinite(v) || v < 0) v = 0;
-    if (v > lastMainWage && v > 0) queueToast();
-    lastMainWage = v;
     state.dailyWage = v;
     save();
     renderAll();
@@ -833,46 +873,14 @@
   /* ---------- 按天设薪弹层 ---------- */
   var editKey = null;
   var sheetStatus = 1;
-  var lastWageVal = 0;
-  var lastToastAt = 0;
-  var toastTimer = null;
-  var toastDebounce = null;
   var PRAISE = '小宝真棒真棒！又增添了一笔可观的收入，但是也要注意劳逸结合，小宝身体最重要，小宝辛苦辛苦';
-
-  function queueToast() {
-    if (toastDebounce) clearTimeout(toastDebounce);
-    toastDebounce = setTimeout(function () { toastDebounce = null; showToast(); }, 700);
-  }
-
-  function showToast() {
-    var now = new Date().getTime();
-    if (now - lastToastAt < 2500) return;
-    lastToastAt = now;
-    $('toastText').textContent = PRAISE;
-    var box = $('toast');
-    var sheet = $('sheet');
-    var bottom = 18;
-    if (sheet.classList.contains('show')) {
-      var rect = sheet.getBoundingClientRect();
-      var h = window.innerHeight - rect.top;
-      if (h > 0) bottom = h + 10;
-    }
-    box.style.bottom = bottom + 'px';
-    box.classList.add('show');
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { box.classList.remove('show'); }, 5200);
-  }
-
-  $('toast').addEventListener('click', function () {
-    $('toast').classList.remove('show');
-    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
-  });
 
   var dlgOnOk = null;
 
   function syncLock() {
     document.body.classList.toggle('lock',
-      $('sheet').classList.contains('show') || $('dlg').classList.contains('show'));
+      $('sheet').classList.contains('show') || $('dlg').classList.contains('show') ||
+      $('settleDlg').classList.contains('show'));
   }
 
   function openDialog(title, text, okText, cancelText, onOk) {
@@ -930,7 +938,6 @@
     $('sheetWage').value = has(state.custom, key) ? state.custom[key] : '';
     $('sheetWage').placeholder = '默认 ' + money(state.dailyWage);
     var initV = parseFloat($('sheetWage').value);
-    lastWageVal = isFinite(initV) ? initV : 0;
 
     syncSheet();
     $('sheetMask').classList.add('show');
@@ -939,7 +946,6 @@
   }
 
   function closeSheet() {
-    if (toastDebounce) { clearTimeout(toastDebounce); toastDebounce = null; }
     $('sheetMask').classList.remove('show');
     $('sheet').classList.remove('show');
     syncLock();
@@ -956,8 +962,6 @@
   $('sheetWage').addEventListener('input', function () {
     var v = parseFloat($('sheetWage').value);
     if (!isFinite(v)) v = 0;
-    if (v > lastWageVal && v > 0) queueToast();
-    lastWageVal = v;
     syncSheet();
   });
   $('sheetClose').addEventListener('click', closeSheet);
@@ -985,11 +989,9 @@
     }
     if (!Object.keys(state.records[ym]).length) delete state.records[ym];
 
-    var praise = sheetStatus > 0 && (w !== null ? w : state.dailyWage) > 0;
     save();
     closeSheet();
     renderAll();
-    if (praise) showToast();
   });
 
   $('sheetDel').addEventListener('click', function () {
@@ -1025,8 +1027,38 @@
   }, { passive: true });
 
   var mascotSrc = $('mascotImg').src;
-  $('toastAvatar').src = mascotSrc;
   each(document.querySelectorAll('.pet-face'), function (im) { im.src = mascotSrc; });
+
+  /* ---------- 点击爱心特效 ---------- */
+  var HEART_COLORS = ['#ff5c93', '#ff8ab5', '#ffb3d0'];
+  var HEART_D = 'M12 21.3s-7.1-4.7-9.4-8.5C.5 9.4 2.4 5.2 6.3 5.2c2 0 3.5 1.1 4.4 2.5l1.3 1.8 1.3-1.8c.9-1.4 2.4-2.5 4.4-2.5 3.9 0 5.8 4.2 3.7 7.6-2.3 3.8-9.4 8.5-9.4 8.5z';
+
+  function burstHearts(x, y) {
+    for (var i = 0; i < 4; i++) {
+      (function (i) {
+        var el = document.createElement('div');
+        var size = 10 + Math.random() * 9;
+        el.className = 'heart-fx';
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
+        el.style.width = size + 'px';
+        el.style.height = size + 'px';
+        el.style.animationDelay = (i * 45) + 'ms';
+        el.style.setProperty('--dx', (Math.random() * 74 - 37).toFixed(1) + 'px');
+        el.style.setProperty('--rot', (Math.random() * 50 - 25).toFixed(0) + 'deg');
+        el.innerHTML = '<svg viewBox="0 0 24 24"><path fill="' + HEART_COLORS[i % 3] +
+          '" d="' + HEART_D + '"/></svg>';
+        document.body.appendChild(el);
+        setTimeout(function () { el.remove(); }, 1200);
+      })(i);
+    }
+  }
+
+  document.addEventListener('pointerdown', function (e) {
+    if (e.button && e.button !== 0) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    burstHearts(e.clientX, e.clientY);
+  }, { passive: true });
   if (!storageOK) $('banner').classList.add('show');
   renderAll();
 })();
