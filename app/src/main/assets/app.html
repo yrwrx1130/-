@@ -29,11 +29,11 @@
     background-image:radial-gradient(#ffdcea 1.7px,transparent 1.7px);
     background-size:20px 20px;
     display:flex;justify-content:center;
-    padding:14px 14px calc(24px + env(safe-area-inset-bottom));
+    padding:14px 14px calc(96px + env(safe-area-inset-bottom));
     -webkit-font-smoothing:antialiased;
   }
   body.lock{overflow:hidden}
-  .app{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px}
+  .app{position:relative;z-index:1;width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px}
 
   /* ---------- 顶部：工资总览 ---------- */
   .hero{
@@ -419,6 +419,84 @@
   }
 
   /* ---------- 收支账单 ---------- */
+
+  /* ---------- 动态背景（白天 / 夜间） ---------- */
+  .sky{
+    position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+    background:linear-gradient(180deg,#fff4f9 0%,#ffe9f2 44%,#fff7fb 100%);
+  }
+  .sky-night-tint{
+    position:absolute;inset:0;
+    background:linear-gradient(180deg,#e8edfd 0%,#e3e7f9 46%,#f2eaf9 100%);
+    opacity:0;transition:opacity 1.8s ease;
+  }
+  .sky.night .sky-night-tint{opacity:1}
+  .sky-deco{position:absolute;inset:0;opacity:0;transition:opacity 1.8s ease}
+  .sky.day .sky-deco.day,
+  .sky.night .sky-deco.night{opacity:1}
+
+  /* 云朵 */
+  .cloud{
+    position:absolute;font-size:10px;color:#fff;
+    width:7em;height:1.8em;border-radius:99px;
+    filter:drop-shadow(0 5px 8px rgba(255,138,182,.28));
+    animation:cloudDrift 60s linear infinite;
+  }
+  .cloud,.cloud::before,.cloud::after{background:currentColor}
+  .cloud::before,.cloud::after{content:"";position:absolute;border-radius:50%}
+  .cloud::before{width:2.8em;height:2.8em;left:.7em;top:-1.5em}
+  .cloud::after{width:2em;height:2em;right:.9em;top:-1em}
+  .cloud-a{left:-32%;top:6%;font-size:13px;animation-duration:58s;animation-delay:-6s}
+  .cloud-b{left:-30%;top:14%;font-size:9px;animation-duration:78s;animation-delay:-30s}
+  .cloud-e{left:-30%;bottom:62px;font-size:12px;animation-duration:70s;animation-delay:-24s}
+  .cloud-f{left:-36%;bottom:14px;font-size:17px;animation-duration:88s;animation-delay:-58s}
+
+  /* 白天漂浮小元素 */
+  .float-item{
+    position:absolute;bottom:-12%;color:#ffc6dc;opacity:0;font-size:13px;
+    animation:floatUp 24s linear infinite;
+  }
+  .f1{left:6%;font-size:13px;animation-duration:26s;animation-delay:-3s}
+  .f2{left:22%;font-size:10px;color:#ffe0b8;animation-duration:31s;animation-delay:-14s}
+  .f3{left:41%;font-size:15px;animation-duration:23s;animation-delay:-9s}
+  .f4{left:63%;font-size:11px;color:#ffd9ea;animation-duration:34s;animation-delay:-21s}
+  .f5{left:82%;font-size:14px;animation-duration:28s;animation-delay:-1s}
+  .f6{left:93%;font-size:9px;color:#ffe0b8;animation-duration:37s;animation-delay:-26s}
+
+  /* 夜间：月亮 + 星星 + 夜色云 */
+  .moon{
+    position:absolute;right:22px;bottom:66px;width:52px;height:52px;border-radius:50%;
+    background:radial-gradient(circle at 34% 30%,#fffdf4,#ffeec4 58%,#ffe1a5);
+    box-shadow:0 0 22px rgba(255,231,170,.75),0 0 56px rgba(255,231,170,.35);
+    animation:moonBreath 9s ease-in-out infinite;
+  }
+  .moon::before,.moon::after{content:"";position:absolute;border-radius:50%;background:rgba(255,214,150,.35)}
+  .moon::before{width:12px;height:12px;left:15px;top:13px}
+  .moon::after{width:7px;height:7px;left:29px;top:31px}
+  .stars{position:absolute;inset:0}
+  .star{
+    position:absolute;border-radius:50%;background:#fffdf2;
+    box-shadow:0 0 6px rgba(255,248,220,.95);
+    animation:twinkle 4s ease-in-out infinite;
+  }
+  .sky-deco.night .cloud{color:#dcE1ff;opacity:.65}
+  .cloud-n1{left:-30%;bottom:58px;font-size:11px;animation-duration:104s;animation-delay:-38s}
+  .cloud-n2{left:-34%;bottom:18px;font-size:15px;animation-duration:126s;animation-delay:-76s}
+
+  @keyframes cloudDrift{from{transform:translateX(0)}to{transform:translateX(142vw)}}
+  @keyframes floatUp{
+    0%{transform:translateY(0) scale(.85) rotate(-6deg);opacity:0}
+    14%{opacity:.85}
+    78%{opacity:.5}
+    100%{transform:translateY(-104vh) scale(1.06) rotate(8deg);opacity:0}
+  }
+  @keyframes moonBreath{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.045);opacity:1}}
+  @keyframes twinkle{0%,100%{opacity:.12;transform:scale(.8)}50%{opacity:.92;transform:scale(1)}}
+
+  @media (prefers-reduced-motion: reduce){
+    .sky .cloud,.sky .float-item,.sky .moon,.sky .star{animation:none !important}
+  }
+
   .export-btn{
     display:block;width:100%;margin-top:12px;height:44px;
     border-radius:16px;border:2px dashed #ffb7d2;background:#fff8fb;
@@ -468,6 +546,29 @@
 </style>
 </head>
 <body>
+<!-- 动态背景 -->
+<div class="sky" id="sky" aria-hidden="true">
+  <div class="sky-night-tint"></div>
+  <div class="sky-deco day" id="skyDay">
+    <span class="cloud cloud-a"></span>
+    <span class="cloud cloud-b"></span>
+    <span class="cloud cloud-e"></span>
+    <span class="cloud cloud-f"></span>
+    <span class="float-item f1">♥</span>
+    <span class="float-item f2">✦</span>
+    <span class="float-item f3">♥</span>
+    <span class="float-item f4">✧</span>
+    <span class="float-item f5">♥</span>
+    <span class="float-item f6">✦</span>
+  </div>
+  <div class="sky-deco night" id="skyNight">
+    <span class="moon"></span>
+    <span class="stars" id="stars"></span>
+    <span class="cloud cloud-n1"></span>
+    <span class="cloud cloud-n2"></span>
+  </div>
+</div>
+
 <!-- 进场动画 -->
 <div class="intro" id="intro" aria-hidden="true">
   <div class="intro-stage">
@@ -1522,6 +1623,62 @@
       })(i);
     }
   }
+})();
+</script>
+
+<script>
+(function () {
+  var sky = document.getElementById('sky');
+  if (!sky) return;
+  var dayEl = document.getElementById('skyDay');
+  var nightEl = document.getElementById('skyNight');
+  var stars = document.getElementById('stars');
+  var current = null;
+  var hideTimer = null;
+
+  if (stars) {
+    var html = '';
+    for (var i = 0; i < 20; i++) {
+      var size = (1.4 + Math.random() * 1.8).toFixed(1);
+      var top = i < 14 ? (82 + Math.random() * 15) : (6 + Math.random() * 54);
+      html += '<i class="star" style="left:' + (Math.random() * 94 + 3).toFixed(1) + '%;top:' +
+        top.toFixed(1) + '%;width:' + size + 'px;height:' + size +
+        'px;animation-delay:-' + (Math.random() * 5).toFixed(2) + 's;animation-duration:' +
+        (3.4 + Math.random() * 3).toFixed(2) + 's"></i>';
+    }
+    stars.innerHTML = html;
+  }
+
+  function isDayNow() {
+    var d = new Date();
+    var m = d.getHours() * 60 + d.getMinutes();
+    return m >= 390 && m < 1110;
+  }
+
+  function paint(mode) {
+    if (mode === current) return;
+    var showEl = mode === 'day' ? dayEl : nightEl;
+    var hideEl = mode === 'day' ? nightEl : dayEl;
+    showEl.style.display = '';
+    sky.classList.toggle('night', mode === 'night');
+    sky.classList.toggle('day', mode === 'day');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(function () {
+      if (hideEl !== showEl) hideEl.style.display = 'none';
+    }, 1900);
+    current = mode;
+  }
+
+  function tick() { paint(isDayNow() ? 'day' : 'night'); }
+
+  var initial = isDayNow() ? 'day' : 'night';
+  paint(initial);
+  (initial === 'day' ? nightEl : dayEl).style.display = 'none';
+
+  setInterval(tick, 30000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) tick();
+  });
 })();
 </script>
 </body>
