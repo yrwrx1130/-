@@ -10,7 +10,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="本月工资"
+        android:text="本月收入"
         android:textColor="#D9467F"
         android:textSize="11sp"
         android:maxLines="1" />

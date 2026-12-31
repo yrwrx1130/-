@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff1f6">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="工资日历">
-<title>工资日历</title>
+<meta name="apple-mobile-web-app-title" content="小宝钱包包">
+<title>小宝钱包包</title>
 <style>
   *,*::before,*::after{box-sizing:border-box}
   :root{
@@ -336,6 +336,15 @@
   }
   .banner.show{display:block}
 
+  .app-title{
+    display:flex;align-items:center;gap:6px;
+    margin:2px 0 10px;font-size:16px;font-weight:800;letter-spacing:.06em;
+    color:#d9467f;
+  }
+  .app-title::before{content:"♥";font-size:13px;color:#ff8ab6}
+
+  .tap-hint{margin:10px 2px 0;font-size:10.5px;font-weight:700;color:#b4798f;text-align:center}
+
   @media (max-width:360px){
     .mascot{width:74px;height:74px;right:2px}
     .hero-main{padding-right:76px}
@@ -347,18 +356,21 @@
 <body>
 <div class="app">
 
+  <div class="app-title">小宝钱包包</div>
+
   <!-- 总览 -->
   <section class="hero">
     <div class="hero-main">
-      <div class="hero-label" id="totalLabel">本月工资</div>
+      <div class="hero-label" id="totalLabel">本月收入</div>
       <div class="hero-amount"><span class="unit">¥</span><span id="monthAmount">0</span></div>
       <div class="hero-pills">
         <span class="pill"><b id="daysCount">0</b> 天出勤</span>
-        <span class="pill" id="modeEcho">日薪 ¥0</span>
+        <span class="pill" id="spendPill">支出 ¥0</span>
+        <span class="pill" id="netPill">结余 ¥0</span>
       </div>
     </div>
     <div class="mascot"><img id="mascotImg" src="data:image/jpeg;base64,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" alt="鍚夌ゥ鐗?></div>
-    <div class="hero-foot"><span>全部累计</span><b>¥<span id="allAmount">0</span></b></div>
+    <div class="hero-foot"><span>累计结余</span><b>¥<span id="allAmount">0</span></b></div>
   </section>
 
   <div class="banner" id="banner">当前环境无法本地保存，数据仅在本次打开期间有效。</div>
@@ -398,6 +410,7 @@
       <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
     </div>
     <div class="grid" id="grid"></div>
+    <div class="tap-hint">长按日期可记当天支出 · 按天模式下直接点日期</div>
 
     <div class="quick">
       <button class="foot-btn primary" id="fillWorkdays" type="button">全月工作日</button>
@@ -418,6 +431,7 @@
     <div class="year-total">
       <div class="yt-amount"><span class="unit">¥</span><span id="yearAmount">0</span></div>
       <div class="yt-meta"><b id="yearDays">0</b> 天 · <b id="yearMonths">0</b> 个月有记录</div>
+      <div class="yt-meta">收入 ¥<b id="yearIncome">0</b> · 支出 ¥<b id="yearSpend">0</b></div>
     </div>
     <div class="chips" id="monthChips"></div>
   </section>
@@ -439,12 +453,18 @@
     <button class="mode-btn" type="button" data-status="0.5">半天</button>
     <button class="mode-btn" type="button" data-status="0">休息</button>
   </div>
-  <div class="sheet-label">当天工资</div>
+  <div class="sheet-label">当天工资（收入）</div>
   <div class="wage-mini">
     <span class="cur">¥</span>
     <input id="sheetWage" type="number" inputmode="decimal" min="0" step="10" placeholder="默认" aria-label="当天工资">
   </div>
-  <div class="sheet-preview"><span>当天计入</span><b>¥<span id="sheetPreview">0</span></b></div>
+  <div class="sheet-label">当天支出</div>
+  <div class="wage-mini">
+    <span class="cur">¥</span>
+    <input id="sheetSpend" type="number" inputmode="decimal" min="0" step="10" placeholder="0" aria-label="当天支出">
+  </div>
+  <div class="sheet-preview"><span>当天收入</span><b>¥<span id="sheetPreview">0</span></b></div>
+  <div class="sheet-preview"><span>当天结余</span><b>¥<span id="sheetNet">0</span></b></div>
   <div class="pet-note" id="petNote">
     <img class="pet-face" alt="">
     <span>这个月的小宝也非常努力，我们要一起加油加油！</span>
@@ -489,7 +509,7 @@
   var view = { y: today.getFullYear(), m: today.getMonth() };
   var statYear = today.getFullYear();
   var markMode = '1';
-  var state = { mode: 'fixed', dailyWage: 200, records: {}, custom: {} };
+  var state = { mode: 'fixed', dailyWage: 200, records: {}, custom: {}, spends: {} };
   var storageOK = true;
 
   try {
@@ -502,6 +522,7 @@
         if (isFinite(w) && w >= 0) state.dailyWage = w;
         if (p.records && typeof p.records === 'object') state.records = p.records;
         if (p.custom && typeof p.custom === 'object') state.custom = p.custom;
+        if (p.spends && typeof p.spends === 'object') state.spends = p.spends;
       }
     }
     localStorage.setItem(LS_KEY + ':probe', '1');
@@ -567,6 +588,39 @@
     return sum;
   }
 
+  function spendOf(key) {
+    var rec = state.spends[key.slice(0, 7)];
+    if (!rec) return 0;
+    var v = parseFloat(rec[key]);
+    return isFinite(v) && v > 0 ? v : 0;
+  }
+
+  function monthSpend(ym) {
+    var rec = state.spends[ym];
+    if (!rec) return 0;
+    var sum = 0;
+    for (var k in rec) {
+      if (has(rec, k)) {
+        var v = parseFloat(rec[k]);
+        if (isFinite(v) && v > 0) sum += v;
+      }
+    }
+    return sum;
+  }
+
+  function monthNet(ym) { return monthMoney(ym) - monthSpend(ym); }
+
+  function allNet() {
+    var sum = 0, seen = {};
+    for (var ym in state.records) {
+      if (has(state.records, ym)) { sum += monthNet(ym); seen[ym] = 1; }
+    }
+    for (var k in state.spends) {
+      if (has(state.spends, k) && !seen[k]) sum -= monthSpend(k);
+    }
+    return sum;
+  }
+
   function money(n) {
     var r = Math.round(n * 100) / 100;
     return r.toFixed(Number.isInteger(r) ? 0 : 2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -602,11 +656,12 @@
     var ym = ymOf(view.y, view.m);
     var isCur = view.y === today.getFullYear() && view.m === today.getMonth();
 
-    $('totalLabel').textContent = isCur ? '本月工资' : view.y + '年' + (view.m + 1) + '月工资';
+    $('totalLabel').textContent = isCur ? '本月收入' : view.y + '年' + (view.m + 1) + '月收入';
     $('monthAmount').textContent = money(monthMoney(ym));
     $('daysCount').textContent = days(monthDays(ym));
-    $('modeEcho').textContent = state.mode === 'custom' ? '按天设薪' : '日薪 ¥' + money(state.dailyWage);
-    $('allAmount').textContent = money(allMoney());
+    $('spendPill').textContent = '支出 ¥' + money(monthSpend(ym));
+    $('netPill').textContent = '结余 ¥' + money(monthNet(ym));
+    $('allAmount').textContent = money(allNet());
 
     pushToWidget(ym);
   }
@@ -686,18 +741,21 @@
   function renderStats() {
     $('yearLabel').textContent = statYear + '年';
 
-    var total = 0, daysTotal = 0, monthCount = 0, list = [];
+    var total = 0, spendTotal = 0, daysTotal = 0, monthCount = 0, list = [];
     for (var m = 0; m < 12; m++) {
       var ym = statYear + '-' + pad(m + 1);
-      var d = monthDays(ym), a = monthMoney(ym);
+      var d = monthDays(ym), a = monthMoney(ym), s = monthSpend(ym);
       total += a;
+      spendTotal += s;
       daysTotal += d;
-      if (d > 0) { monthCount++; list.push({ m: m, ym: ym, d: d, a: a }); }
+      if (d > 0 || s > 0) { monthCount++; list.push({ m: m, ym: ym, d: d, a: a, s: s }); }
     }
 
-    $('yearAmount').textContent = money(total);
+    $('yearAmount').textContent = money(total - spendTotal);
     $('yearDays').textContent = days(daysTotal);
     $('yearMonths').textContent = monthCount;
+    $('yearIncome').textContent = money(total);
+    $('yearSpend').textContent = money(spendTotal);
 
     if (!list.length) {
       $('monthChips').innerHTML = '<div class="chip-empty">今年还没有记录～ 点日历开始记账吧</div>';
@@ -710,7 +768,8 @@
       var isCur = statYear === today.getFullYear() && r.m === today.getMonth();
       html += '<button class="chip' + (isCur ? ' current' : '') + '" type="button" data-ym="' + r.ym + '">' +
         '<b>' + (r.m + 1) + '月' + (isCur ? ' · 本月' : '') + '</b>' +
-        '<span>' + days(r.d) + ' 天 · ¥' + money(r.a) + '</span>' +
+        '<span>' + days(r.d) + ' 天 · 收 ¥' + money(r.a) + '</span>' +
+        '<span>支 ¥' + money(r.s) + ' · 余 ¥' + money(r.a - r.s) + '</span>' +
         '</button>';
     }
     $('monthChips').innerHTML = html;
@@ -758,7 +817,29 @@
     if (title.scrollIntoView) title.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
+  var pressTimer = null, pressFired = false;
+
+  $('grid').addEventListener('pointerdown', function (e) {
+    var btn = e.target.closest('.day');
+    if (!btn || !btn.dataset.key) return;
+    pressFired = false;
+    if (pressTimer) clearTimeout(pressTimer);
+    pressTimer = setTimeout(function () {
+      pressTimer = null;
+      pressFired = true;
+      openSheet(btn.dataset.key);
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) { } }
+    }, 450);
+  });
+
+  ['pointerup', 'pointercancel', 'pointermove'].forEach(function (t) {
+    $('grid').addEventListener(t, function () {
+      if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+    });
+  });
+
   $('grid').addEventListener('click', function (e) {
+    if (pressFired) { pressFired = false; return; }
     var btn = e.target.closest('.day');
     if (!btn) return;
 
@@ -827,6 +908,7 @@
           if (has(state.records[ym], k)) delete state.custom[k];
         }
         delete state.records[ym];
+        delete state.spends[ym];
         save();
         renderAll();
       });
@@ -842,16 +924,17 @@
   $('settleBtn').addEventListener('click', function () {
     var ym = ymOf(view.y, view.m);
     var rec = state.records[ym];
-    if (!rec || !Object.keys(rec).length) {
+    var hasSpend = state.spends[ym] && Object.keys(state.spends[ym]).length;
+    if ((!rec || !Object.keys(rec).length) && !hasSpend) {
       openDialog('还没有记录哦',
         view.y + '年' + (view.m + 1) + '月 还没有出勤记录，先在日历上点几天再来结算吧～',
         '知道啦', null);
       return;
     }
     $('settleKicker').textContent = view.y + '年' + (view.m + 1) + '月 · 本月结算';
-    $('settleAmount').textContent = '¥' + money(monthMoney(ym));
-    $('settleSub').textContent = days(monthDays(ym)) + ' 天出勤 · ' +
-      (state.mode === 'custom' ? '按天设薪' : '日薪 ¥' + money(state.dailyWage));
+    $('settleAmount').textContent = '¥' + money(monthNet(ym));
+    $('settleSub').textContent = '收入 ¥' + money(monthMoney(ym)) +
+      ' · 支出 ¥' + money(monthSpend(ym)) + ' · ' + days(monthDays(ym)) + ' 天出勤';
     $('settleMsg').textContent = PRAISE;
     $('settleMask').classList.add('show');
     $('settleDlg').classList.add('show');
@@ -920,7 +1003,11 @@
     each(document.querySelectorAll('[data-status]'), function (b) {
       b.classList.toggle('active', parseFloat(b.dataset.status) === sheetStatus);
     });
-    $('sheetPreview').textContent = money(sheetRate() * sheetStatus);
+    var income = sheetRate() * sheetStatus;
+    var sp = parseFloat($('sheetSpend').value);
+    if (!isFinite(sp) || sp < 0) sp = 0;
+    $('sheetPreview').textContent = money(income);
+    $('sheetNet').textContent = money(income - sp);
     $('petNote').classList.toggle('show', $('sheetWage').value.trim() === '');
   }
 
@@ -937,7 +1024,7 @@
     $('sheetSub').textContent = '周' + WEEK[dObj.getDay()] + ' · 默认日薪 ¥' + money(state.dailyWage);
     $('sheetWage').value = has(state.custom, key) ? state.custom[key] : '';
     $('sheetWage').placeholder = '默认 ' + money(state.dailyWage);
-    var initV = parseFloat($('sheetWage').value);
+    $('sheetSpend').value = spendOf(key) || '';
 
     syncSheet();
     $('sheetMask').classList.add('show');
@@ -964,6 +1051,7 @@
     if (!isFinite(v)) v = 0;
     syncSheet();
   });
+  $('sheetSpend').addEventListener('input', function () { syncSheet(); });
   $('sheetClose').addEventListener('click', closeSheet);
   $('sheetMask').addEventListener('click', closeSheet);
 
@@ -977,6 +1065,14 @@
       openDialog('金额不对哦', '请输入正确的工资金额，比如 200 或 200.5。', '知道啦', null);
       return;
     }
+
+    var sraw = $('sheetSpend').value.trim();
+    var sp = sraw === '' ? 0 : parseFloat(sraw);
+    if (!isFinite(sp) || sp < 0) sp = 0;
+    if (!state.spends[ym]) state.spends[ym] = {};
+    if (sp > 0) state.spends[ym][key] = sp;
+    else delete state.spends[ym][key];
+    if (!Object.keys(state.spends[ym]).length) delete state.spends[ym];
 
     if (!state.records[ym]) state.records[ym] = {};
     if (sheetStatus <= 0) {
@@ -1003,6 +1099,10 @@
       if (!Object.keys(state.records[ym]).length) delete state.records[ym];
     }
     delete state.custom[key];
+    if (state.spends[ym]) {
+      delete state.spends[ym][key];
+      if (!Object.keys(state.spends[ym]).length) delete state.spends[ym];
+    }
     save();
     closeSheet();
     renderAll();
