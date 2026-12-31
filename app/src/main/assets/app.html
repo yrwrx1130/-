@@ -435,6 +435,15 @@
   .sky.day .sky-deco.day,
   .sky.night .sky-deco.night{opacity:1}
 
+  /* 同层特效层：与日历内容同一渲染层级（在 .app 之上），只做装饰 */
+  .fx{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;display:block;z-index:2;overflow:hidden;pointer-events:none;contain:paint}
+  .fx.day .sky-deco.day,
+  .fx.night .sky-deco.night{opacity:1}
+  .fx .cloud{color:#ffe4ef;opacity:.55;filter:none}
+  .fx .float-item{color:#ffc9de}
+  .fx .star{background:#cfd8ff;box-shadow:0 0 5px rgba(198,208,255,.95)}
+  .fx .moon{opacity:.8;box-shadow:0 0 18px rgba(255,231,170,.55),0 0 40px rgba(255,231,170,.25)}
+
   /* 云朵 */
   .cloud{
     position:absolute;font-size:10px;color:#fff;
@@ -549,17 +558,15 @@
 <!-- 动态背景 -->
 <div class="sky" id="sky" aria-hidden="true">
   <div class="sky-night-tint"></div>
+</div>
+<div class="fx" id="fx" aria-hidden="true">
   <div class="sky-deco day" id="skyDay">
-    <span class="cloud cloud-a"></span>
-    <span class="cloud cloud-b"></span>
     <span class="cloud cloud-e"></span>
     <span class="cloud cloud-f"></span>
     <span class="float-item f1">♥</span>
-    <span class="float-item f2">✦</span>
     <span class="float-item f3">♥</span>
-    <span class="float-item f4">✧</span>
     <span class="float-item f5">♥</span>
-    <span class="float-item f6">✦</span>
+    <span class="float-item f2">✦</span>
   </div>
   <div class="sky-deco night" id="skyNight">
     <span class="moon"></span>
@@ -1630,15 +1637,13 @@
 (function () {
   var sky = document.getElementById('sky');
   if (!sky) return;
-  var dayEl = document.getElementById('skyDay');
-  var nightEl = document.getElementById('skyNight');
+  var fx = document.getElementById('fx');
   var stars = document.getElementById('stars');
   var current = null;
-  var hideTimer = null;
 
   if (stars) {
     var html = '';
-    for (var i = 0; i < 20; i++) {
+    for (var i = 0; i < 12; i++) {
       var size = (1.4 + Math.random() * 1.8).toFixed(1);
       var top = i < 14 ? (82 + Math.random() * 15) : (6 + Math.random() * 54);
       html += '<i class="star" style="left:' + (Math.random() * 94 + 3).toFixed(1) + '%;top:' +
@@ -1657,23 +1662,17 @@
 
   function paint(mode) {
     if (mode === current) return;
-    var showEl = mode === 'day' ? dayEl : nightEl;
-    var hideEl = mode === 'day' ? nightEl : dayEl;
-    showEl.style.display = '';
-    sky.classList.toggle('night', mode === 'night');
-    sky.classList.toggle('day', mode === 'day');
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(function () {
-      if (hideEl !== showEl) hideEl.style.display = 'none';
-    }, 1900);
+    var isNight = mode === 'night';
+    sky.classList.toggle('night', isNight);
+    sky.classList.toggle('day', !isNight);
+    fx.classList.toggle('night', isNight);
+    fx.classList.toggle('day', !isNight);
     current = mode;
   }
 
   function tick() { paint(isDayNow() ? 'day' : 'night'); }
 
-  var initial = isDayNow() ? 'day' : 'night';
-  paint(initial);
-  (initial === 'day' ? nightEl : dayEl).style.display = 'none';
+  paint(isDayNow() ? 'day' : 'night');
 
   setInterval(tick, 30000);
   document.addEventListener('visibilitychange', function () {
