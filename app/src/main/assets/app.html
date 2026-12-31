@@ -83,6 +83,7 @@
 
   /* ---------- 主面板 ---------- */
   .panel{
+    position:relative;
     background:#fff;border:2px solid var(--pink-line);border-radius:28px;
     box-shadow:0 6px 0 rgba(255,214,228,.75);
     padding:14px 14px 16px;
@@ -436,10 +437,12 @@
   .sky.night .sky-deco.night{opacity:1}
 
   /* 同层特效层：与日历内容同一渲染层级（在 .app 之上），只做装饰 */
-  .fx{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;display:block;z-index:2;overflow:hidden;pointer-events:none;contain:paint}
+  .fx{position:absolute;inset:0;z-index:0;overflow:hidden;border-radius:26px;pointer-events:none}
+  .panel > *{position:relative;z-index:1}
+  .panel > .fx{z-index:0}
   .fx.day .sky-deco.day,
   .fx.night .sky-deco.night{opacity:1}
-  .fx .cloud{color:#ffe4ef;opacity:.55;filter:none}
+  .fx .cloud{color:#ffd9e8;opacity:.8;filter:none}
   .fx .float-item{color:#ffc9de}
   .fx .star{background:#cfd8ff;box-shadow:0 0 5px rgba(198,208,255,.95)}
   .fx .moon{opacity:.8;box-shadow:0 0 18px rgba(255,231,170,.55),0 0 40px rgba(255,231,170,.25)}
@@ -492,12 +495,12 @@
   .cloud-n1{left:-30%;bottom:58px;font-size:11px;animation-duration:104s;animation-delay:-38s}
   .cloud-n2{left:-34%;bottom:18px;font-size:15px;animation-duration:126s;animation-delay:-76s}
 
-  @keyframes cloudDrift{from{transform:translateX(0)}to{transform:translateX(142vw)}}
+  @keyframes cloudDrift{from{transform:translateX(0)}to{transform:translateX(560px)}}
   @keyframes floatUp{
     0%{transform:translateY(0) scale(.85) rotate(-6deg);opacity:0}
     14%{opacity:.85}
     78%{opacity:.5}
-    100%{transform:translateY(-104vh) scale(1.06) rotate(8deg);opacity:0}
+    100%{transform:translateY(-620px) scale(1.06) rotate(8deg);opacity:0}
   }
   @keyframes moonBreath{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.045);opacity:1}}
   @keyframes twinkle{0%,100%{opacity:.12;transform:scale(.8)}50%{opacity:.92;transform:scale(1)}}
@@ -559,23 +562,6 @@
 <div class="sky" id="sky" aria-hidden="true">
   <div class="sky-night-tint"></div>
 </div>
-<div class="fx" id="fx" aria-hidden="true">
-  <div class="sky-deco day" id="skyDay">
-    <span class="cloud cloud-e"></span>
-    <span class="cloud cloud-f"></span>
-    <span class="float-item f1">♥</span>
-    <span class="float-item f3">♥</span>
-    <span class="float-item f5">♥</span>
-    <span class="float-item f2">✦</span>
-  </div>
-  <div class="sky-deco night" id="skyNight">
-    <span class="moon"></span>
-    <span class="stars" id="stars"></span>
-    <span class="cloud cloud-n1"></span>
-    <span class="cloud cloud-n2"></span>
-  </div>
-</div>
-
 <!-- 进场动画 -->
 <div class="intro" id="intro" aria-hidden="true">
   <div class="intro-stage">
@@ -602,7 +588,7 @@
     </div>
     <div class="mascot"><img id="mascotImg" src="data:image/jpeg;base64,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" alt="鍚夌ゥ鐗?></div>
     <div class="hero-foot"><span>累计结余</span><b>¥<span id="allAmount">0</span></b></div>
-  </section>
+</section>
 
   <div class="banner" id="banner">当前环境无法本地保存，数据仅在本次打开期间有效。</div>
 
@@ -666,6 +652,20 @@
     </div>
     <div class="chips" id="monthChips"></div>
     <button class="export-btn" id="exportBtn" type="button">导出收支账单</button>
+  <div class="fx" id="fx" aria-hidden="true">
+  <div class="sky-deco day" id="skyDay">
+    <span class="cloud cloud-e"></span>
+    <span class="cloud cloud-f"></span>
+    <span class="float-item f1">♥</span>
+    <span class="float-item f3">♥</span>
+  </div>
+  <div class="sky-deco night" id="skyNight">
+    <span class="moon"></span>
+    <span class="stars" id="stars"></span>
+    <span class="cloud cloud-n1"></span>
+    <span class="cloud cloud-n2"></span>
+  </div>
+</div>
   </section>
 
 </div>
