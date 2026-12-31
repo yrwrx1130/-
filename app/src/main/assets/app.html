@@ -417,6 +417,50 @@
     22%{opacity:1}
     100%{opacity:0;transform:translate(calc(-50% + var(--hx,0px)),calc(-50% - 112px)) scale(1.1)}
   }
+
+  /* ---------- 收支账单 ---------- */
+  .export-btn{
+    display:block;width:100%;margin-top:12px;height:44px;
+    border-radius:16px;border:2px dashed #ffb7d2;background:#fff8fb;
+    color:var(--pink-deep);font-size:13px;font-weight:800;letter-spacing:.03em;
+    font-family:inherit;cursor:pointer;touch-action:manipulation;
+  }
+  .export-btn:active{transform:translateY(2px)}
+
+  .bill{
+    position:fixed;left:50%;bottom:0;width:100%;max-width:440px;z-index:81;
+    transform:translate(-50%,103%);transition:transform .3s cubic-bezier(.32,.72,.28,1);
+    background:#fff;border:2px solid var(--pink-line);border-bottom:0;
+    border-radius:28px 28px 0 0;
+    padding:14px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow:0 -10px 34px rgba(214,42,101,.18);
+    display:flex;flex-direction:column;max-height:86vh;
+  }
+  .bill.show{transform:translate(-50%,0)}
+  .bill::before{content:"";display:block;width:40px;height:4px;border-radius:99px;background:#ffdae7;margin:0 auto 12px}
+  .bill-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .bill-title{font-size:16.5px;font-weight:800}
+  .bill-range{margin-top:3px;font-size:11px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+  .bill-sum{display:flex;gap:8px;margin-top:12px}
+  .bill-sum div{flex:1;background:#fff8fb;border:2px solid #ffe6ef;border-radius:15px;padding:8px 4px;text-align:center}
+  .bill-sum span{display:block;font-size:10.5px;font-weight:800;color:var(--muted)}
+  .bill-sum b{display:block;margin-top:3px;font-size:15px;font-weight:800;color:var(--pink-deep);font-variant-numeric:tabular-nums}
+  .bill-list{
+    margin-top:12px;flex:1 1 auto;min-height:120px;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    border:2px solid #ffe6ef;border-radius:16px;background:#fffdfe;
+  }
+  .bill-row{
+    display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;
+    padding:9px 12px;font-size:11.5px;font-weight:700;color:#a9778c;
+    border-bottom:1.5px solid #fff2f7;font-variant-numeric:tabular-nums;
+  }
+  .bill-row:last-child{border-bottom:0}
+  .bill-row i{font-style:normal;color:#c9a3b3;font-size:10.5px;margin-left:7px}
+  .bill-row .in{color:#ef4f8b;font-weight:800}
+  .bill-row .out{color:#8fa0c4;font-weight:800}
+  .bill-empty{padding:26px 12px;text-align:center;font-size:11.5px;font-weight:700;color:#c9a3b3}
+  .bill-foot{display:flex;gap:8px;margin-top:12px}
+  .bill-foot .foot-btn{height:46px;font-size:13.5px;border-radius:15px}
   @media (max-width:360px){
     .intro-stage{width:178px;height:178px}
     .intro-title{font-size:21px}
@@ -513,6 +557,7 @@
       <div class="yt-meta">收入 ¥<b id="yearIncome">0</b> · 支出 ¥<b id="yearSpend">0</b></div>
     </div>
     <div class="chips" id="monthChips"></div>
+    <button class="export-btn" id="exportBtn" type="button">导出收支账单</button>
   </section>
 
 </div>
@@ -561,6 +606,27 @@
   <div class="settle-sub" id="settleSub"></div>
   <div class="settle-msg" id="settleMsg"></div>
   <button class="foot-btn primary settle-ok" id="settleOk" type="button">收下啦</button>
+</div>
+
+<div class="dlg-mask" id="billMask"></div>
+<div class="bill" id="bill" role="dialog" aria-label="收支账单">
+  <div class="bill-head">
+    <div>
+      <div class="bill-title">收支账单</div>
+      <div class="bill-range" id="billRange">还没有记录</div>
+    </div>
+    <button class="sheet-close" id="billClose" type="button" aria-label="关闭">✕</button>
+  </div>
+  <div class="bill-sum">
+    <div><span>总收入</span><b id="billIncome">¥0</b></div>
+    <div><span>总支出</span><b id="billSpend">¥0</b></div>
+    <div><span>总结余</span><b id="billNet">¥0</b></div>
+  </div>
+  <div class="bill-list" id="billList"></div>
+  <div class="bill-foot">
+    <button class="foot-btn" id="billCopy" type="button">复制账单</button>
+    <button class="foot-btn primary" id="billSave" type="button">导出 CSV</button>
+  </div>
 </div>
 
 <div class="dlg-mask" id="dlgMask"></div>
@@ -1000,6 +1066,177 @@
     syncLock();
   }
 
+  /* ---------- 收支账单导出 ---------- */
+  function ymdOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+
+  function weekOf(key) {
+    var p = key.split('-');
+    var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+    return '周' + WEEK[d.getDay()];
+  }
+
+  function stLabel(st) { return st === 1 ? '全天' : (st === 0.5 ? '半天' : '—'); }
+
+  function num(n) { return Math.round(n * 100) / 100; }
+
+  function billRows() {
+    var map = {}, list = [], k, ym, rec, sp, v;
+    for (ym in state.records) {
+      if (!has(state.records, ym)) continue;
+      rec = state.records[ym];
+      for (k in rec) {
+        if (!has(rec, k)) continue;
+        v = parseFloat(rec[k]);
+        if (!(v > 0)) continue;
+        if (!has(map, k)) map[k] = { key: k, st: 0, income: 0, spend: 0 };
+        map[k].st = v;
+        map[k].income = amountOf(k, v);
+      }
+    }
+    for (ym in state.spends) {
+      if (!has(state.spends, ym)) continue;
+      sp = state.spends[ym];
+      for (k in sp) {
+        if (!has(sp, k)) continue;
+        v = parseFloat(sp[k]);
+        if (!(v > 0)) continue;
+        if (!has(map, k)) map[k] = { key: k, st: 0, income: 0, spend: 0 };
+        map[k].spend = v;
+      }
+    }
+    for (k in map) if (has(map, k)) list.push(map[k]);
+    list.sort(function (a, b) { return a.key < b.key ? -1 : (a.key > b.key ? 1 : 0); });
+    return list;
+  }
+
+  function billTotals(rows) {
+    var income = 0, spend = 0;
+    for (var i = 0; i < rows.length; i++) { income += rows[i].income; spend += rows[i].spend; }
+    return { income: num(income), spend: num(spend), net: num(income - spend) };
+  }
+
+  function csvOf(rows) {
+    var t = billTotals(rows);
+    var d = new Date();
+    var lines = [];
+    lines.push('小宝钱包包 收支账单');
+    lines.push('导出时间,' + ymdOf(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()));
+    lines.push('统计区间,' + (rows.length ? rows[0].key + ' ~ ' + rows[rows.length - 1].key : '无记录'));
+    lines.push('记录条数,' + rows.length);
+    lines.push('总收入,' + t.income);
+    lines.push('总支出,' + t.spend);
+    lines.push('总结余,' + t.net);
+    lines.push('');
+    lines.push('日期,星期,出勤,收入,支出,当天结余');
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      lines.push([r.key, weekOf(r.key), stLabel(r.st), num(r.income), num(r.spend), num(r.income - r.spend)].join(','));
+    }
+    lines.push('');
+    lines.push('合计,,,' + t.income + ',' + t.spend + ',' + t.net);
+    return lines.join('\r\n');
+  }
+
+  function downloadFile(name, text) {
+    var blob = new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      if (a.parentNode) a.parentNode.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 1500);
+  }
+
+  function copyText(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function openBill() {
+    var rows = billRows();
+    var t = billTotals(rows);
+    $('billRange').textContent = rows.length
+      ? rows[0].key + ' ~ ' + rows[rows.length - 1].key + ' · 共 ' + rows.length + ' 条'
+      : '还没有记录';
+    $('billIncome').textContent = '¥' + money(t.income);
+    $('billSpend').textContent = '¥' + money(t.spend);
+    $('billNet').textContent = '¥' + money(t.net);
+    if (!rows.length) {
+      $('billList').innerHTML = '<div class="bill-empty">先在日历上记几天收入或支出吧～</div>';
+    } else {
+      var html = '';
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        html += '<div class="bill-row"><span>' + r.key + '<i>' + stLabel(r.st) + '</i></span>' +
+          '<span class="in">' + (r.income ? '+' + money(r.income) : '—') + '</span>' +
+          '<span class="out">' + (r.spend ? '-' + money(r.spend) : '—') + '</span></div>';
+      }
+      $('billList').innerHTML = html;
+    }
+    $('billMask').classList.add('show');
+    $('bill').classList.add('show');
+    $('billList').scrollTop = 0;
+    syncLock();
+  }
+
+  function closeBill() {
+    $('billMask').classList.remove('show');
+    $('bill').classList.remove('show');
+    syncLock();
+  }
+
+  $('exportBtn').addEventListener('click', openBill);
+  $('billClose').addEventListener('click', closeBill);
+  $('billMask').addEventListener('click', closeBill);
+
+  $('billSave').addEventListener('click', function () {
+    var rows = billRows();
+    if (!rows.length) {
+      openDialog('还没有账单哦', '先在日历上记几天收入或支出，再来导出吧～', '知道啦', null);
+      return;
+    }
+    var csv = csvOf(rows);
+    var d = new Date();
+    var name = '小宝钱包包-账单-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.csv';
+    var saved = false;
+    if (window.AndroidBridge && typeof AndroidBridge.saveCsv === 'function') {
+      try { saved = !!AndroidBridge.saveCsv(name, csv); } catch (e) { saved = false; }
+    }
+    if (!saved) {
+      try { downloadFile(name, csv); } catch (e) {}
+    }
+    closeBill();
+    openDialog('账单导出啦', saved
+      ? '已保存到手机「下载」文件夹：' + name
+      : '已生成文件：' + name + '。若没找到文件，可以点「复制账单」粘贴到表格里～', '好耶', null);
+  });
+
+  $('billCopy').addEventListener('click', function () {
+    var rows = billRows();
+    if (!rows.length) {
+      openDialog('还没有账单哦', '先在日历上记几天收入或支出，再来导出吧～', '知道啦', null);
+      return;
+    }
+    var ok = copyText(csvOf(rows));
+    closeBill();
+    openDialog(ok ? '账单已复制' : '复制没成功',
+      ok ? '粘贴到 Excel、WPS 或备忘录里就能看啦～' : '可以再试一次，或者用「导出 CSV」保存文件。', '好', null);
+  });
+
   $('settleBtn').addEventListener('click', function () {
     var ym = ymOf(view.y, view.m);
     var rec = state.records[ym];
@@ -1042,7 +1279,7 @@
   function syncLock() {
     document.body.classList.toggle('lock',
       $('sheet').classList.contains('show') || $('dlg').classList.contains('show') ||
-      $('settleDlg').classList.contains('show'));
+      $('settleDlg').classList.contains('show') || $('bill').classList.contains('show'));
   }
 
   function openDialog(title, text, okText, cancelText, onOk) {

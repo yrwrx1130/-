@@ -35,6 +35,47 @@ public class MainActivity extends Activity {
             WidgetStore.save(MainActivity.this, monthAmount, days, total);
             SalaryWidgetProvider.refresh(MainActivity.this);
         }
+
+        @JavascriptInterface
+        public String saveCsv(String name, String content) {
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    android.content.ContentValues v = new android.content.ContentValues();
+                    v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/csv");
+                    v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                            android.os.Environment.DIRECTORY_DOWNLOADS);
+                    android.net.Uri uri = getContentResolver().insert(
+                            android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    if (uri == null) return null;
+                    java.io.OutputStream os = getContentResolver().openOutputStream(uri);
+                    if (os == null) return null;
+                    os.write(content.getBytes("UTF-8"));
+                    os.close();
+                    toast("账单已保存到「下载」文件夹");
+                    return name;
+                }
+                java.io.File dir = getExternalFilesDir(null);
+                if (dir == null) return null;
+                java.io.File f = new java.io.File(dir, name);
+                java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
+                fos.write(content.getBytes("UTF-8"));
+                fos.close();
+                toast("账单已保存：" + f.getAbsolutePath());
+                return f.getAbsolutePath();
+            } catch (Exception e) {
+                toast("导出失败：" + e.getMessage());
+                return null;
+            }
+        }
+
+        private void toast(final String msg) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    android.widget.Toast.makeText(MainActivity.this, msg, android.widget.Toast.LENGTH_LONG).show();
+                }
+            });
+        }
     }
 
     @Override
