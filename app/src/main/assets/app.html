@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff1f6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="工资日历">
+<title>工资日历</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  :root{
+    --bg:#fff1f6;
+    --ink:#6a4152;
+    --muted:#bb8fa2;
+    --pink:#ff6fa5;
+    --pink-deep:#ef4f8b;
+    --pink-mid:#ff9dc1;
+    --pink-soft:#ffe9f2;
+    --pink-line:#ffd6e4;
+    --yellow:#ffd166;
+  }
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    font-family:"PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink);
+    background-color:var(--bg);
+    background-image:radial-gradient(#ffdcea 1.7px,transparent 1.7px);
+    background-size:20px 20px;
+    display:flex;justify-content:center;
+    padding:14px 14px calc(24px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing:antialiased;
+  }
+  body.lock{overflow:hidden}
+  .app{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px}
+
+  /* ---------- 顶部：工资总览 ---------- */
+  .hero{
+    position:relative;overflow:hidden;color:#fff;
+    border-radius:28px;border:2px solid #ffd0e1;
+    padding:16px 18px 12px;
+    background:linear-gradient(150deg,#ff9dc1 0%,#ff7fae 45%,#ff6fa5 100%);
+    box-shadow:0 7px 0 #ffc3da,0 14px 26px rgba(255,111,165,.22);
+  }
+  .hero::before{
+    content:"";position:absolute;right:-30px;top:-38px;width:140px;height:140px;
+    border-radius:50%;background:rgba(255,255,255,.16);
+  }
+  .hero::after{
+    content:"";position:absolute;left:-24px;bottom:-34px;width:96px;height:96px;
+    border-radius:50%;background:rgba(255,255,255,.12);
+  }
+  .hero-main{position:relative;padding-right:96px}
+  .hero-label{font-size:12.5px;font-weight:700;opacity:.92;letter-spacing:.04em}
+  .hero-amount{
+    margin:2px 0 0;display:flex;align-items:baseline;gap:3px;
+    font-size:40px;font-weight:800;line-height:1.1;letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;text-shadow:0 2px 0 rgba(214,42,101,.18);
+  }
+  .hero-amount .unit{font-size:20px;font-weight:800;opacity:.95}
+  .hero-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .pill{
+    display:inline-flex;align-items:center;gap:3px;
+    background:rgba(255,255,255,.26);border-radius:999px;
+    padding:4px 10px;font-size:11.5px;font-weight:700;
+    font-variant-numeric:tabular-nums;
+  }
+  .pill b{font-weight:800}
+  .hero-foot{
+    position:relative;display:flex;justify-content:space-between;align-items:center;
+    margin-top:12px;padding-top:9px;border-top:1.5px dashed rgba(255,255,255,.55);
+    font-size:12px;font-weight:700;opacity:.95;font-variant-numeric:tabular-nums;
+  }
+  .hero-foot b{font-size:14px;font-weight:800}
+  .mascot{
+    position:absolute;right:4px;top:50%;transform:translateY(-50%);
+    width:96px;height:96px;z-index:2;border-radius:50%;overflow:hidden;
+    background:#fff;border:3px solid rgba(255,255,255,.78);
+    box-shadow:0 5px 14px rgba(214,42,101,.2);
+  }
+  .mascot img{width:100%;height:100%;object-fit:cover;display:block}
+
+  /* ---------- 主面板 ---------- */
+  .panel{
+    background:#fff;border:2px solid var(--pink-line);border-radius:28px;
+    box-shadow:0 6px 0 rgba(255,214,228,.75);
+    padding:14px 14px 16px;
+  }
+
+  /* 结算行 */
+  .settle{display:flex;align-items:center;gap:8px}
+  .seg{
+    flex:0 0 auto;display:flex;gap:3px;
+    background:var(--pink-soft);border:2px solid #ffe0ec;border-radius:14px;padding:3px;
+  }
+  .seg button{
+    border:0;background:transparent;border-radius:10px;padding:6px 10px;
+    font-family:inherit;font-size:12.5px;font-weight:800;color:#c98da6;
+    touch-action:manipulation;transition:background .16s,color .16s,box-shadow .16s;
+  }
+  .seg button.active{background:#fff;color:var(--pink-deep);box-shadow:0 2px 0 #ffd2e2}
+  .wage-mini{
+    flex:1;min-width:0;display:flex;align-items:center;gap:4px;
+    height:38px;padding:0 10px;border:2px solid #ffe0ec;border-radius:14px;background:#fff8fb;
+  }
+  .wage-mini .cur{font-size:13px;font-weight:800;color:#c98da6}
+  .wage-mini input{
+    flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;
+    font-family:inherit;font-size:15px;font-weight:800;color:var(--ink);
+    font-variant-numeric:tabular-nums;
+  }
+  .wage-mini input::placeholder{color:#e3bfcd}
+  .wage-mini input::-webkit-outer-spin-button,
+  .wage-mini input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .wage-mini i{font-style:normal;font-size:11.5px;font-weight:800;color:#c98da6}
+  .mini-hint{
+    margin:7px 4px 0;font-size:11px;line-height:1.5;font-weight:600;color:var(--muted);
+  }
+
+  /* 月份导航 */
+  .cal-head{display:flex;align-items:center;gap:8px;margin:12px 0 8px}
+  .nav-btn{
+    width:36px;height:36px;flex:0 0 auto;border:2px solid var(--pink-line);
+    border-radius:13px;background:#fff;color:var(--pink-deep);
+    font-size:16px;font-weight:800;line-height:1;font-family:inherit;
+    display:grid;place-items:center;touch-action:manipulation;
+    box-shadow:0 3px 0 #ffe0ec;transition:transform .1s,box-shadow .1s;
+  }
+  .nav-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #ffe0ec}
+  .month-title{
+    flex:1;min-width:0;border:0;background:transparent;padding:4px;border-radius:10px;
+    font-family:inherit;font-size:16px;font-weight:800;color:var(--ink);
+    font-variant-numeric:tabular-nums;touch-action:manipulation;
+  }
+  .month-title i{font-style:normal;font-size:10.5px;font-weight:800;color:var(--pink-deep);margin-left:5px}
+
+  /* 标记方式 */
+  .modes{display:flex;gap:3px;background:var(--pink-soft);border:2px solid #ffe0ec;border-radius:14px;padding:3px;margin-bottom:9px}
+  .modes.hide{display:none}
+  .mode-btn{
+    flex:1;border:0;background:transparent;border-radius:10px;padding:7px 0;
+    font-family:inherit;font-size:12.5px;font-weight:800;color:#c98da6;
+    touch-action:manipulation;transition:background .16s,color .16s,box-shadow .16s;
+  }
+  .mode-btn.active{background:#fff;color:var(--pink-deep);box-shadow:0 2px 0 #ffd2e2}
+
+  /* 日历 */
+  .weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:2px 0 6px}
+  .weekdays span{text-align:center;font-size:11px;font-weight:800;color:#d3a3b5}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .day{
+    position:relative;aspect-ratio:1/1;border:2px solid #ffe6ef;border-radius:14px;
+    background:#fff9fb;color:#8a5f6f;font-family:inherit;font-size:13.5px;font-weight:800;
+    font-variant-numeric:tabular-nums;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    line-height:1.05;touch-action:manipulation;
+    transition:background .15s,color .15s,transform .08s,box-shadow .12s;
+  }
+  .day:active{transform:translateY(2px)}
+  .day.out{background:transparent;border-color:transparent;color:#e7c6d3;font-weight:700}
+  .day.weekend{color:#ea7a9d}
+  .day.full{
+    background:linear-gradient(160deg,#ff9dc1,#ff6fa5);border-color:#ff85b4;color:#fff;
+    box-shadow:0 3px 0 #ec4b86;
+  }
+  .day.half{background:#ffe4ee;border-color:#ffa8c6;color:var(--pink-deep);box-shadow:0 3px 0 #ffd0e1}
+  .day.today::after{
+    content:"";position:absolute;left:50%;bottom:5px;transform:translateX(-50%);
+    width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.55;
+  }
+  .day.full.today::after{background:#fff;opacity:.9}
+  .day .tag{position:absolute;top:2px;right:4px;font-style:normal;font-size:8.5px;font-weight:800;line-height:1;opacity:.9}
+  .day .amt{font-style:normal;font-size:8.5px;font-weight:800;line-height:1;margin-top:2px;opacity:.9}
+
+  /* 快捷操作 */
+  .quick{display:flex;gap:8px;margin-top:10px}
+  .foot-btn{
+    flex:1;height:40px;border:2px solid var(--pink-line);border-radius:14px;
+    background:#fff;color:#a9778c;font-family:inherit;font-size:13px;font-weight:800;
+    touch-action:manipulation;box-shadow:0 3px 0 #ffe6ef;
+    transition:transform .1s,box-shadow .1s;
+  }
+  .foot-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #ffe6ef}
+  .foot-btn.primary{
+    background:linear-gradient(160deg,#ff9dc1,#ff6fa5);border-color:#ff85b4;
+    color:#fff;box-shadow:0 3px 0 #ef4f8b;
+  }
+  .foot-btn.primary:active{box-shadow:0 1px 0 #ef4f8b}
+
+  /* 年度小账本 */
+  .divider{margin:16px 0 12px;border-top:2px dashed #ffe0ec}
+  .year-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .year-title{font-size:13px;font-weight:800;color:#a9778c;letter-spacing:.02em}
+  .year-nav{display:flex;align-items:center;gap:4px}
+  .mini-btn{
+    width:26px;height:26px;border:2px solid var(--pink-line);border-radius:9px;background:#fff;
+    color:var(--pink-deep);font-size:13px;font-weight:800;font-family:inherit;
+    display:grid;place-items:center;touch-action:manipulation;box-shadow:0 2px 0 #ffe6ef;
+  }
+  .mini-btn:active{transform:translateY(2px);box-shadow:none}
+  #yearLabel{min-width:52px;text-align:center;font-size:12.5px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+  .year-total{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:10px}
+  .yt-amount{font-size:24px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .yt-amount .unit{font-size:14px;margin-right:1px}
+  .yt-meta{font-size:11.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+  .chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .chip{
+    display:flex;flex-direction:column;gap:1px;align-items:flex-start;
+    border:2px solid #ffe6ef;background:#fff9fb;border-radius:15px;padding:8px 10px;
+    font-family:inherit;touch-action:manipulation;text-align:left;
+    transition:transform .1s,box-shadow .1s;
+  }
+  .chip:active{transform:translateY(2px)}
+  .chip b{font-size:12.5px;font-weight:800;color:#8a5f6f;font-variant-numeric:tabular-nums}
+  .chip span{font-size:11px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+  .chip.current{background:#ffe9f2;border-color:#ffa8c6;box-shadow:0 3px 0 #ffd0e1}
+  .chip.current b{color:var(--pink-deep)}
+  .chip-empty{
+    grid-column:1/-1;text-align:center;padding:14px 0 10px;
+    font-size:11.5px;font-weight:700;color:var(--muted);
+  }
+
+  /* 底部弹层 */
+  .sheet-mask{
+    position:fixed;inset:0;background:rgba(106,65,82,.34);opacity:0;pointer-events:none;
+    transition:opacity .22s;z-index:40;
+  }
+  .sheet-mask.show{opacity:1;pointer-events:auto}
+  .sheet{
+    position:fixed;left:50%;bottom:0;width:100%;max-width:440px;z-index:41;
+    transform:translate(-50%,103%);transition:transform .28s cubic-bezier(.32,.72,.28,1);
+    background:#fff;border:2px solid var(--pink-line);border-bottom:0;
+    border-radius:28px 28px 0 0;
+    padding:14px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow:0 -10px 34px rgba(214,42,101,.16);
+  }
+  .sheet.show{transform:translate(-50%,0)}
+  .sheet::before{
+    content:"";display:block;width:40px;height:4px;border-radius:99px;
+    background:#ffdae7;margin:0 auto 12px;
+  }
+  .sheet-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+  .sheet-date{font-size:16.5px;font-weight:800;font-variant-numeric:tabular-nums}
+  .sheet-sub{margin-top:3px;font-size:11.5px;font-weight:700;color:var(--muted)}
+  .sheet-close{
+    width:30px;height:30px;flex:0 0 auto;border:2px solid var(--pink-line);border-radius:11px;
+    background:#fff;color:var(--pink-deep);font-size:13px;font-weight:800;font-family:inherit;
+    display:grid;place-items:center;touch-action:manipulation;box-shadow:0 2px 0 #ffe6ef;
+  }
+  .sheet-close:active{transform:translateY(2px);box-shadow:none}
+  .sheet-label{font-size:11px;font-weight:800;color:var(--muted);margin:0 4px 6px}
+  .sheet .modes{margin-bottom:12px}
+  .sheet .wage-mini{height:46px;border-radius:15px;margin-bottom:10px}
+  .sheet .wage-mini input{font-size:17px}
+  .sheet-preview{
+    display:flex;justify-content:space-between;align-items:center;
+    background:#fff8fb;border:2px solid #ffe6ef;border-radius:15px;
+    padding:9px 14px;font-size:12px;font-weight:700;color:#a9778c;
+    font-variant-numeric:tabular-nums;margin-bottom:14px;
+  }
+  .sheet-preview b{font-size:16px;font-weight:800;color:var(--pink-deep)}
+  .sheet-foot{display:flex;gap:8px}
+  .sheet-foot .foot-btn{height:46px;font-size:13.5px;border-radius:15px}
+
+  .pet-note{
+    display:none;align-items:center;gap:8px;
+    margin:0 0 12px;padding:7px 12px 7px 7px;
+    background:linear-gradient(135deg,#fff6fa,#ffeaf3);
+    border:1.5px solid #ffdbe8;border-radius:18px;
+    font-size:11.5px;line-height:1.55;font-weight:700;color:#c2537d;
+  }
+  .pet-note.show{display:flex}
+  .pet-note.main-note{margin:9px 0 0}
+  .pet-face{
+    width:28px;height:28px;flex:0 0 auto;border-radius:50%;object-fit:cover;
+    background:#fff;box-shadow:0 0 0 2px #ffe3ef;
+  }
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));
+    transform:translate(-50%,20px) scale(.96);
+    width:auto;max-width:calc(100% - 32px);z-index:60;
+    display:flex;align-items:center;gap:9px;
+    background:#fff;border:1.5px solid #ffc3da;border-radius:22px;
+    padding:10px 14px 10px 10px;
+    box-shadow:0 10px 26px rgba(214,42,101,.16),0 0 0 5px rgba(255,236,244,.65);
+    font-size:11.5px;line-height:1.7;font-weight:700;color:#9c6b7e;
+    opacity:0;pointer-events:none;
+    transition:opacity .22s ease,transform .36s cubic-bezier(.34,1.5,.64,1);
+  }
+  .toast.show{opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)}
+  .toast::after{
+    content:"";position:absolute;left:24px;bottom:-6px;width:11px;height:11px;
+    background:#fff;border-right:1.5px solid #ffc3da;border-bottom:1.5px solid #ffc3da;
+    transform:rotate(45deg);border-radius:0 0 3px 0;
+  }
+  .toast-avatar{
+    width:30px;height:30px;flex:0 0 auto;border-radius:50%;object-fit:cover;
+    background:#fff;box-shadow:0 0 0 2px #ffe8f1;
+  }
+
+  .dlg-mask{
+    position:fixed;inset:0;background:rgba(106,65,82,.38);opacity:0;pointer-events:none;
+    transition:opacity .2s;z-index:70;
+  }
+  .dlg-mask.show{opacity:1;pointer-events:auto}
+  .dlg{
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-46%) scale(.94);
+    width:calc(100% - 60px);max-width:330px;z-index:71;text-align:center;
+    background:#fff;border:2px solid #ffd6e4;border-radius:26px;
+    padding:18px 18px 15px;
+    box-shadow:0 7px 0 rgba(255,214,228,.7),0 20px 40px rgba(214,42,101,.2);
+    opacity:0;pointer-events:none;
+    transition:opacity .2s,transform .3s cubic-bezier(.34,1.4,.64,1);
+  }
+  .dlg.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+  .dlg-title{font-size:15px;font-weight:800;color:#6a4152}
+  .dlg-text{margin-top:8px;font-size:12px;line-height:1.75;font-weight:700;color:#a9778c}
+  .dlg-foot{display:flex;gap:8px;margin-top:16px}
+  .dlg-foot .foot-btn{height:42px;font-size:13px;border-radius:14px}
+
+  .banner{
+    display:none;background:#fff4f8;color:#c2537d;border:2px solid #ffd6e4;border-radius:16px;
+    padding:10px 12px;font-size:11.5px;font-weight:700;line-height:1.5;
+  }
+  .banner.show{display:block}
+
+  @media (max-width:360px){
+    .mascot{width:74px;height:74px;right:2px}
+    .hero-main{padding-right:76px}
+    .hero-amount{font-size:34px}
+    .seg button{padding:6px 8px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- 总览 -->
+  <section class="hero">
+    <div class="hero-main">
+      <div class="hero-label" id="totalLabel">本月工资</div>
+      <div class="hero-amount"><span class="unit">¥</span><span id="monthAmount">0</span></div>
+      <div class="hero-pills">
+        <span class="pill"><b id="daysCount">0</b> 天出勤</span>
+        <span class="pill" id="modeEcho">日薪 ¥0</span>
+      </div>
+    </div>
+    <div class="mascot"><img id="mascotImg" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAQDAwQDAwQEAwQFBAQFBgoHBgYGBg0JCggKDw0QEA8NDw4RExgUERIXEg4PFRwVFxkZGxsbEBQdHx0aHxgaGxr/2wBDAQQFBQYFBgwHBwwaEQ8RGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhr/wAARCADIAMgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD7b3H0H/fIo3H0H/fIpKKAF3H0H/fIo3H0H/fIpKKAF3H0H/fIo3H0H/fIpKKAF3H0H/fIo3H0H/fIqKSdI+pFVJNRUZwQK8+vj6FDRu78jqp4arV2RobvYfkKQygdcf8AfIrFbUSSMNTTe5B5JryKmdfyI7o5c/tM2vPH+z+Qo89f9n8hWGLstwePxpTK2CQciuR5xWext9Qgtzb88dtp/AU7zB/s/kKxEuDjmpkufeqhnFXqyJYGHQ1t/wDu/kKN3sPyFZ63PvUy3HY16NPNk/iRyywTWzLW4+g/75FG4+g/75FRrIG6Gn161LE0q3ws450pw3Qu4+g/75FG4+g/75FJRXSZC7j6D/vkUbj6D/vkUlFAC7j6D/vkUbj6D/vkUlFAC7j6D/vkUUlFABRRRQAUUVHNOkCFnP0FROcacXKTskVGLm7Ic7rGpZzgVl3WqBchThazr/UzKSM8dqxp7on+I18LmOeObcKbtH8z6bCZal709zTn1EsOGx9aoPejOCcmqDzEnk1WkfJ4r5CrjpNn0FPDRRqreKDy2anjutx4OM1hRy4ODmrsTngrzUQxEnrcqdFI0jO24Zqb7URwvINZrTHOG4qRexBx3q1Xetmc7prqaBueBzzUi3JA4rNU85NO3HFUsTK5m6SNVLgnkdqnjuRkA81jRy881L51bQxbSvcxlRN5Z+PlNWIrkniufimORzxV+Kf0r0qGN5nfY46lCxtq24ZFOrOjnPerscoYDnmvrcHmd7RqHjVsL1iSUUUV9JFqSujzWmnZhRRRTEFFFFABRRRQAyWVYULucAVymoak08jEnjsPSrGtakZJPLiP7tf1rnLi4wea/Pc9zXnbpQei/E+ty3A8keeS1ZJLOT/Sqsr54rjvG/xK0LwHaifXbvErjMNtEN0kn0HYe5rwDXf2qdTlnddB0q2t4Qfla4YyMR74wK+RpUMTjFzU46dz6H3Ke7Pqoj1bpTWwOa+Q7P8Aai8TRSZvLPT7lP7oRkOfqDXp/gz9ofQPEk0VnrCvot7IdoaVw0LH/f7fjUV8uxdCPM4XXlqaRqQlsz1+WbbJnsTWlaSk84zWK8gcqUIYHBBHIIrZs0IUDHNceGbd2jSpoi68pfinI+FO8ge9RYI+8uf6UpOQeeR1960nKSbZy2WxIGwST07VIshIGB161Ah3DIOB6U9G4J9+Kw5n0ZLRYB5JxwaUMSfao0bPWlGScjirUr7Gdiyjnp0q1FIR1OapLyanQEE+ld1KTOecUzSil3VcjlI79Ky4W28GrKvtxz1r2aNRpbnBOCZsxS7wBU1Zccu3pWjE+9fevrstx1nySeh42JoXV0Pooor6o8kKKKKACs/V7z7LbEKfnfgfStDOOtcfq92bm4Yj7g4H0rx82xf1XDO270R6WX4f29ZX2RmzS5JzyaybpnkO2LljV+YhVNeYfFH4r2Hw10jzyi3erXOVtLYnjI6u3+yP1r8ZxCqYyvHDw3kfe07Qjzdjn/EXwX8Ktqd74o+KGvy3CSuWEcswghRB91B/EcDsK4HW/G3wK0INb6V4S/tnGf3iRlVJ9mds/pXnsfh/4k/HLVG1F7a6vI2OBPN+6t41z0XPGB7V6Z4d/Y7Zljk8V+Igp53w2UWe3HzN6H2r7SnQhh4KNeq9Oi/4BxuTk7pHj3ibxN8OtZDHSPCepaFLzte31EOvtlGU/wAxXnhnAZlRsrnjNfb1p+yV4Bhh2XLardOertdBT1z2H4UXn7I3gC6DfZv7UtWPQpdZA/MV1wx+Eh7qbf4mbUmcR+zB441DxEt54c1N3uF0+MTW0zclUJwUJ+p4r6fiiMa4Fcr8N/hDoPwwsp4PDyTSTXBBnuJ23SPjoOOAK71bb16189iqdKdaUqKsn+ZuqrUUmZ5Qt1OT9KCqgdMmtEWeSdvFNFkea82eHm9g9tEoCHByB1qXy9tXBbMDUbwuK5ZYZwT0D2tyuODThyRjj1p2P7wpFXnOOKxUWDZNEDmrYXPIqvCBWhBGGU16mHg3octSVhF4HNIJRnrUV3J5ZCKeagXLHNbTq8suVGahdXZoxycjnite0l7ZrAhODWnbTYIFejg6rjLU5a8Lo2TjqO9JTIm3rT6/SMFW9tRV90fMV4ckwooorvMClqtx9ntGwfmf5RXHsC5PJrZ1+53ziIH5UHP1rJLhVznBr4POav1ivyLaOh9fltL2VFPqyvJaeau3NcFqnwa8Na34s/4SLxKjarKkSxQ2kxHkx45zj+I59eK6+/1fycrGfxqjFPPdK0i/LEv3nc4ArycJlsY1fbL4tvkfQRo1JQ952Rrq8FtEkNuiRRIMKiLtVR7AUC5XNYQuXKs43Minlh0FSLM+RkEZ5GeK9CWDp7mv1ZI6FJVP/wBerCSjtWFbzMT1yferokJPJP4GvLqtUtjknRs7Gp56kcUonHbrWckmOR/Ok81i2Q3A7V5k8RJGPsTTE/vUiS469KzPM43A/UUhuiGwOcdcVzSxnI7yZLo32NRpgacrBs7hVFZg1OSfHFJYpN6szdMtPEjdMVCbcr05pBPzg9KsxtmtFKnVJfNFFdEIbmtW3XCZqJEVuuKtwIAMZ4r0MNStI5qs7o5jUb+C1aa4vJ47eFDzJK4VQPqa5OT4v+B7Wcwy+J9O8zuFl3D8xxXxj8avGfibV/Hmtad4onmgjsrt44LIMVjjQH5SF75HOT61zfhPw0/iu7Frbavpem3BOEXULgwh/YNgjP1NdVPKeVOdSWr1PQXK1Y/R/RfEek67H5ujala36jvBMr4+uK3ImwQa/P8A1D4WfEj4alNYhs7hIIsMt5pk/nKB/e+XnHvjFfQHwI+OcnjNl0DxQUGsKhME4GBOB1BH94D86UsN7Jc8HdIwnTTV4n0xZyZIq2eDWTYPlhWsetfX5LW500fMY6FncSiiivpzyzhr658yZ3bksSaxb272KRnGeKt3L4PPJrHuvnJx+Zr80jL2lW7P0rC00rLoVIxFcTZuWIjXk46n2FSPOt23+kt5VpCPliXv7D3qExEZI/8ArU0xE8YLfhXrRnyqx7XLF63L5u4kjV2Ck4/dQD7q+59TVcPJM3mSOXY+nSolhUdcj6VYVOcfdX61jXxGmpHLGGxYiO3GD+FXFkOOOPpVJRs9/ekMx6CvksVXSbuznlHmZpLIMZJp4b0rNjlycdqsq/HXivM51JaGMqdi2j/3sYpWkGfl71BE3J3D8aU8sMVhUi+Uy5VclZ2X/wCtShyRnNMK5HvQi7CCec1wSpz5vIVlYsq5PJq5BIcc1RU9MDrVuL0Fd+HTTOaolYvRSEGtGF+BmslDir0D44zX0GFk0edVjc5Tx58KvCXxAjP/AAlGjQXU2MLcoPLmT6OOfzzXyt8R/wBk3WfD6T6l4CuG1zT0Bc2jjFyg9B2f8MH2r7e3BhhsVGE2n5TxXrxq1abunddiIVZQVj8//hL8d9e+Guorpmrma/0MP5c9jPnfB2OzPKkf3ehr6Xk+FXhfxRrXh74heBJ49OxMLqcW6YS6Xvlf4XzwfxzVL4+/AK18e2M+veF4EtfE9uhZ0RQq3oHUN/t8cHv0NeefspeNrqyvtV8Gat5iI6NNbxyZBjlX764PTI/lVYhRlSdSno7anVGXOueG/U+tdLcttJ4Nb/VV+lc7pjDP9K6FfuLXdw9O7R4eYrcWiiivuzwTzCduuapSIGGCOavSEEnPSomCnufpX5NzuErn6XSlymaykn5elKFYDGMirxhBbOM56Uvkc896t4pncquhSWMHnac1KkfOWHNXBGBgDmgJ14xXn18VpqxOpcrOMDOK82+InxPsfBKi3jUXeqSLuSAHhB/ef0Fdn408QQeEvDV/q1yA32eP92hP33PCr+dfD+qaxd6xqtzf6jK0s9w5d2Y5/D6CnlGWPNKrq1v4cend/wCR62X4b295y2R3l98W/FeoTGUak1uuciOFdqgelfRnhP4s+BtX0OO71bV00i9SMfaLacncGA528fMCemK+NY5unpUhmB5NfoKwWGUeX2at6Hfi8upYmKV3G3VH0ZJ+0LAutXSW2mmTSVfEEjNiUr6kdOfSus0n41+GdQX/AEiWSxbHIlXP8q+TIbhcY9DUqTgHr9M151bJsHV2jb0HLK6Eo2V0fdGm+INN1QH7BfQTkHBCuCQfpWmwOOOor4Us9SntX321xJC/95GKmu/0L4weJNFKq159ujGfkuBn9eteHX4eb/hyv6nm1conHWnK/qfWKE4AFWIiePevLPht8Ux461RtKaxMF6sDS7lfKsARnA6969SIe3x5ymP615M8uxGH/iR0/A+exFN0ans56MtKxHBqdJdvWs1rxBnJ5py3G7GOa1pJXsmcjpNrVGjLc7R1pkeoEd8is+ebj8Krxs7bioyFGT9K+moUeeKuCoJx1Oogu0c9cV5LqvwaW2+Ltp460WRIbaWNzfW44PnFcBh67s8/T3rvIpmDjFbNldeZ8jmniMI3SlGL3RzShKhLmiLpsRXG6uhX7orOiiw2R0rRXoK2yKi6U+V9Dw8fPmjcWiiivtTxDzW4TB4HNQCPuelaV/bmG4dG42k1RfI6V+S4iHJNpn6LSnzRTQiKoyepp7DcMetMXAOT0p+MHcTgV5s3fY6ULGm08805hxigMSCR3pOgya82tK0bIW7Pn/8Aad1l4rDRtIhbCTO9xKoPXbwv6k18yyXABGMn1Fe1ftEJfa78R7TS9OjaVksY8DsoJJJJ9KyND+HUGnqklyPtFyOS7DgH2FfpGT8tDL6a6tX+8+5y6MaeFjfrqeaw219dKDb20jL/AHiMD9amOh6qwyVC+xaval0NUH3efpVebSV9K9b2zPQ5oni7WGo23MluxHqpzUS3uwlWJBHYivX59IUg8fnWDf8Ahu3uGJlhVj645oVS+401c4i3vl4yea0o7tXxz7CjUPB7xZexcqf7jcj86wllmspjFdq0bDqDWq5ZbBJJ6o7zw34m1Dwrq9tq+hz+Re2xyjEZDA8FSO4I612PjH42+LPHEENtf3EOn2sTBvKslMe9h0LHJJ+nSvKrS7V1GDmr8cgbGKT2scM8LRqVFUnBOS2Z9S/DnxJda9oFlcX0hluNpSRj3KnGa9Dt5DgEV5N8I7cw+F7JiP8AWl3H0JNesWq/IBivyfDz5cfWhF6KTt958zjoxjUdiyz7sc0W832e5Rz9zow9R3pu0j2pdmevSvvcLU91HlWVrGnIhWNwnL27ZU+qHpU4IEsUycJKN30PcVnpcMr5b5sx7D9KtW0m6FIu6vkH2r1W4yRwSg4rU6qzAdFq4eDVPThwuauHrWuW00pSZ8njXZ2CiiivdPMOe8RWWSLhByeGrlpE2kmt7xprBsEt4U53He49R6VkI6XUKyxnIYZr86zj2U8XONN6rc+1y5VFhoyns9isq5IJ4qRgCKa3B57UAZwTXzU10PWTAHbwapahepZwu8jYAFSXU+wED8K4rxBePPIImJ255rya1OVerHDw3k7f5/gehhcP7WeuxzGo20Opavcak8Si4nVUL9yi/dH6002APatFVBPSrAiz25r9Rw2Hjh6UaUdkrH1KlyJJbGE+nDH3c1Vk0jcTgV1It+OaX7MANziuvlF7WxxM+ksuMrzVGTR8/wAP6V20kO9unHak+wh+wqeU2VWx51c6H8ucfpXG+JPDC3cL5UCReUcDoa9zl0wMMbeKwtY0NTE3y5NPWOxrTranzFA8lpO8Mw2sh2kV0GmrJeTw28A3SSsEQepJqp43tBYeIXVRt3oG/HpXoHwS8Nyaxrv9pTLutLAcE95SPlH4dfyrLH4yGDwc8RPovx6fidFWUY03M+jvCumLpum2tpEoVIIlQfgOf1zXZ2q8DPbrWRp0Aj75rchUAAYr8iy/mT9pL4m7s+CxdTmkyYw55HIpEiIPPIq0ifKKspb5Ga+9wtbQ8l1OUoGL5unFX7KAlulTR2oyOK07S22npXsxr3WhyVa65TQs02RZ6cVNQBtUAUV9DgafJSu+p8jiZ88wooor0DlPMPH7M+psAThVAH5Vzuia19gn8q4OYHPftXb+N9OL3CTgfLIuCfcV5pqNo0ZyBX4jxBUrYHMZ1V3+9H6hlKp4jBwg9rHoboHXehDAjIIqueB6Vy3hbW5kkkt5/nhXpnqK7FkWVN0ZBB7iuqnUhi6Sq0+vQirSlh58kjGvPuE1wmqg/bGB7AV6JdW5biuC1+Aw6k4PAKqa6MroL66pvomexgJpysUkXGDmriLwKqxcgYq5GM4Br7lI9mTHqucVHcNgbR1PWpicAk9qrkbm3GqZnFa3Y1IRip44wOoojHNWFTPSmkDYiwBjxUF9Yq8TblB49K0olwRUWtGeDTLh7GITXmwiBCcBnPTJ9M9falVlClTc5uyW7MVUakj5G8XaddeKfiRPpWixm4nDrCAvIXH3mPoBnmvqvwR4RtvCuhWmn2g3eUMyORzI56sax/hr8NLfwhBLdXLre63eMZLy7I+8xOSq+i5/OvT7eAKDxnNfkub5o85qqlR/hR/8mff07E43G8y5I7C2sW0Yx0rWgQNjioIouQRxxWnDFhVIrowtDlPlq9S5Lbx9M54q+sYUcCo4kwOlWo19a+kow5UeRUndj44xgY61oW0Y6ntUEEZOKugBRgV7uDw8qs0jysRVUYink0lFFfYpKKsjw27u4UUUUxFa+so7+3aGYcHkH0NebeJNJfSYZZZraSZVGQI1yWr1KggEYIBHvXz+bZLQzWHvO0u562AzKrgXpqux4pp2kzQxrcz20lqLlA6I4wwHvWrBLJbN8p49DXf+IrA3lnvjGZIuR7jvXESQ7j0xXw+Oy3+yaip0vhtofV4bHfX4c8lr1ROk8VyuPuv6VzPi/Si0Md3GM7PkfHoeh/P+da5jZDxkfSrcUhljaK4TzY3GGB7is8Li1CqpSWp6FKTw81OPQ8wUbetWUboK1da0GTT5GkjUvbMfkfHT2NZAQqeRX20JqcVKOx9RTqwrRUosmJIXnvQOlMHNSKtXcsFBPSrcKmoUXB4FXYEy3HJqomM5WRahTIz6VaWxaV1eToBwKu2GmtGFaUYPZTWikGeccV8Vn+J+uw+q037vXz8vQ8WriUn7pThtQgGBV+GHA5FTrAOCB0qzHCTzXhYbBqnsjzKla5HFDnacc960405FJBCMA1bji4r3qFCx5lWrcVE7VbhhzjikghJI9KvogUcCvfwuDnWei0PKr14wBEEYx3p1FFfXUKEaEeWJ4VSo6juwoooroMwooooAKKKKACuT1vSTbymaFcwue38JrrKa6LIpVwGU8EGvPx+ChjqXJLfozswmKlhanMtupwMFr5zYP41opaLGAFApJbi2sNXeymIicjcm7jcD6VqiFXGRznvXy2X4SnS5oP4k9T6WvWlO0ls0ZrW6upR0DKwwQRkGud1DwTBckvYyfZ3PVW5X/wCtXYmHBxT1h9a9dU+XYmjjKuHd6crHl03g/VIGO2ESr6o2arf8I9qO7H2OX/vk17AsOPrU6QA9RT5G9j1Fn1aK1imeV2vhK+kIMqiEf7RroLHQIbHBC+ZJ/eYdPpXcfZEY8gU7+z4j1BFcdfDYisrc2hyVc4qVtJPTyOUFoWYcZp/2MgDArpjp0agnkVU8jLYHSvGq5f7C3N1OdYvm2MuO1J6irK2wAAxxVfVzqUEkcdjbsyMOZAM49qt6fp924D3rlR6d6VPDydb2UKcm/Sy+8U6sY0/aSmrfiTwWhb7owKvR2yqPmHNTqoRQqjAFLX1+HyylSSc9WfP1cZOb93QQKFGAKWiivWjFRVkrHC227sKKKKoQUUUUAFFFFAC7T6j/AL6FG0+o/wC+hRRQAbT6j/voUbT6j/voUUUAZuseH7LXYlS/jBZOUkV8Mh9jSadoaadAIkuJJgOhkcE0UVzPC0JVPauK5u50xxNaMPZqWnYne0fttP8AwIU0QEY6f99CiisqlKMXodFOrKa1JVhPX5f++hU6RcdR+YoorFJGrbJljAGePzpxKL1IH4iiinN8sbohasily4wuAPXcKYkITptz9RRRWlChCVqsldnLVqy+FbDtp9R/30KNvuP++hRRXecwbT6j/voUbT6j/voUUUAG0+o/76FG0+o/76FFFABtPqP++hRtPqP++hRRQAbT6j/voUbT6j/voUUUAG0+o/76FFFFAH//2Q==" alt="鍚夌ゥ鐗?></div>
+    <div class="hero-foot"><span>全部累计</span><b>¥<span id="allAmount">0</span></b></div>
+  </section>
+
+  <div class="banner" id="banner">当前环境无法本地保存，数据仅在本次打开期间有效。</div>
+
+  <!-- 主面板：结算 + 日历 + 年度 -->
+  <section class="panel" id="calendarCard">
+    <div class="settle">
+      <div class="seg" id="payModes">
+        <button type="button" data-pay="fixed" class="active">固定</button>
+        <button type="button" data-pay="custom">按天</button>
+      </div>
+      <label class="wage-mini">
+        <span class="cur">¥</span>
+        <input id="wageInput" type="number" inputmode="decimal" min="0" step="10" placeholder="0" aria-label="每日工资">
+        <i id="wageUnit">/天</i>
+      </label>
+    </div>
+    <div class="pet-note main-note" id="petNoteTop">
+      <img class="pet-face" alt="">
+      <span>这个月的小宝也非常努力，我们要一起加油加油！</span>
+    </div>
+    <p class="mini-hint" id="wageHint">所有出勤日按这个日薪结算</p>
+
+    <div class="cal-head">
+      <button class="nav-btn" id="prev" type="button" aria-label="上个月">‹</button>
+      <button class="month-title" id="monthTitle" type="button">本月</button>
+      <button class="nav-btn" id="next" type="button" aria-label="下个月">›</button>
+    </div>
+
+    <div class="modes" id="fixedModes">
+      <button class="mode-btn active" type="button" data-mode="1">全天</button>
+      <button class="mode-btn" type="button" data-mode="0.5">半天</button>
+      <button class="mode-btn" type="button" data-mode="0">清除</button>
+    </div>
+
+    <div class="weekdays">
+      <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+    </div>
+    <div class="grid" id="grid"></div>
+
+    <div class="quick">
+      <button class="foot-btn primary" id="fillWorkdays" type="button">全月工作日</button>
+      <button class="foot-btn" id="clearMonth" type="button">清空本月</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="year-head">
+      <span class="year-title">年度小账本</span>
+      <div class="year-nav">
+        <button class="mini-btn" id="yearPrev" type="button" aria-label="上一年">‹</button>
+        <span id="yearLabel">2026年</span>
+        <button class="mini-btn" id="yearNext" type="button" aria-label="下一年">›</button>
+      </div>
+    </div>
+    <div class="year-total">
+      <div class="yt-amount"><span class="unit">¥</span><span id="yearAmount">0</span></div>
+      <div class="yt-meta"><b id="yearDays">0</b> 天 · <b id="yearMonths">0</b> 个月有记录</div>
+    </div>
+    <div class="chips" id="monthChips"></div>
+  </section>
+
+</div>
+
+<div class="sheet-mask" id="sheetMask"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-head">
+    <div>
+      <div class="sheet-date" id="sheetDate">日期</div>
+      <div class="sheet-sub" id="sheetSub"></div>
+    </div>
+    <button class="sheet-close" id="sheetClose" type="button" aria-label="关闭">✕</button>
+  </div>
+  <div class="sheet-label">出勤情况</div>
+  <div class="modes">
+    <button class="mode-btn active" type="button" data-status="1">全天</button>
+    <button class="mode-btn" type="button" data-status="0.5">半天</button>
+    <button class="mode-btn" type="button" data-status="0">休息</button>
+  </div>
+  <div class="sheet-label">当天工资</div>
+  <div class="wage-mini">
+    <span class="cur">¥</span>
+    <input id="sheetWage" type="number" inputmode="decimal" min="0" step="10" placeholder="默认" aria-label="当天工资">
+  </div>
+  <div class="sheet-preview"><span>当天计入</span><b>¥<span id="sheetPreview">0</span></b></div>
+  <div class="pet-note" id="petNote">
+    <img class="pet-face" alt="">
+    <span>这个月的小宝也非常努力，我们要一起加油加油！</span>
+  </div>
+  <div class="sheet-foot">
+    <button class="foot-btn" id="sheetDel" type="button">清除这天</button>
+    <button class="foot-btn primary" id="sheetSave" type="button">保存</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <img class="toast-avatar" id="toastAvatar" alt="">
+  <span id="toastText"></span>
+</div>
+
+<div class="dlg-mask" id="dlgMask"></div>
+<div class="dlg" id="dlg">
+  <div class="dlg-title" id="dlgTitle">提示</div>
+  <div class="dlg-text" id="dlgText"></div>
+  <div class="dlg-foot">
+    <button class="foot-btn" id="dlgCancel" type="button">取消</button>
+    <button class="foot-btn primary" id="dlgOk" type="button">确定</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LS_KEY = 'salary-calendar-v1';
+  var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+  var $ = function (id) { return document.getElementById(id); };
+  var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
+  var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+
+  var today = new Date();
+  var view = { y: today.getFullYear(), m: today.getMonth() };
+  var statYear = today.getFullYear();
+  var markMode = '1';
+  var state = { mode: 'fixed', dailyWage: 200, records: {}, custom: {} };
+  var storageOK = true;
+
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      var p = JSON.parse(raw);
+      if (p && typeof p === 'object') {
+        if (p.mode === 'custom') state.mode = 'custom';
+        var w = parseFloat(p.dailyWage);
+        if (isFinite(w) && w >= 0) state.dailyWage = w;
+        if (p.records && typeof p.records === 'object') state.records = p.records;
+        if (p.custom && typeof p.custom === 'object') state.custom = p.custom;
+      }
+    }
+    localStorage.setItem(LS_KEY + ':probe', '1');
+    localStorage.removeItem(LS_KEY + ':probe');
+  } catch (err) {
+    storageOK = false;
+  }
+
+  function save() {
+    if (!storageOK) return;
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(state));
+    } catch (err) {
+      storageOK = false;
+      $('banner').classList.add('show');
+    }
+  }
+
+  /* ---------- 计算 ---------- */
+  var ymOf = function (y, m) { return y + '-' + pad(m + 1); };
+
+  function rateOf(key) {
+    if (state.mode === 'custom' && has(state.custom, key)) {
+      var c = parseFloat(state.custom[key]);
+      if (isFinite(c) && c >= 0) return c;
+    }
+    return state.dailyWage;
+  }
+
+  function amountOf(key, st) { return rateOf(key) * st; }
+
+  function monthDays(ym) {
+    var rec = state.records[ym];
+    if (!rec) return 0;
+    var sum = 0;
+    for (var k in rec) {
+      if (has(rec, k)) {
+        var v = parseFloat(rec[k]);
+        if (isFinite(v) && v > 0) sum += v;
+      }
+    }
+    return sum;
+  }
+
+  function monthMoney(ym) {
+    var rec = state.records[ym];
+    if (!rec) return 0;
+    var sum = 0;
+    for (var k in rec) {
+      if (has(rec, k)) {
+        var v = parseFloat(rec[k]);
+        if (isFinite(v) && v > 0) sum += amountOf(k, v);
+      }
+    }
+    return sum;
+  }
+
+  function allMoney() {
+    var sum = 0;
+    for (var ym in state.records) {
+      if (has(state.records, ym)) sum += monthMoney(ym);
+    }
+    return sum;
+  }
+
+  function money(n) {
+    var r = Math.round(n * 100) / 100;
+    return r.toFixed(Number.isInteger(r) ? 0 : 2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function days(n) { return Number.isInteger(n) ? String(n) : n.toFixed(1); }
+
+  function amtShort(n) {
+    var r = Math.round(n * 10) / 10;
+    return Number.isInteger(r) ? String(r) : r.toFixed(1);
+  }
+
+  /* ---------- 渲染 ---------- */
+  function renderSettings() {
+    var custom = state.mode === 'custom';
+    each(document.querySelectorAll('[data-pay]'), function (b) {
+      b.classList.toggle('active', b.dataset.pay === state.mode);
+    });
+    $('fixedModes').classList.toggle('hide', custom);
+
+    var emptyWage = String($('wageInput').value).trim() === '';
+    var showNote = custom && emptyWage;
+    $('petNoteTop').classList.toggle('show', showNote);
+
+    var hint = $('wageHint');
+    hint.style.display = showNote ? 'none' : '';
+    hint.textContent = custom
+      ? '点日期可单独设置当天工资，未设置按 ¥' + money(state.dailyWage) + '/天'
+      : '所有出勤日按这个日薪结算';
+  }
+
+  function renderTotals() {
+    var ym = ymOf(view.y, view.m);
+    var isCur = view.y === today.getFullYear() && view.m === today.getMonth();
+
+    $('totalLabel').textContent = isCur ? '本月工资' : view.y + '年' + (view.m + 1) + '月工资';
+    $('monthAmount').textContent = money(monthMoney(ym));
+    $('daysCount').textContent = days(monthDays(ym));
+    $('modeEcho').textContent = state.mode === 'custom' ? '按天设薪' : '日薪 ¥' + money(state.dailyWage);
+    $('allAmount').textContent = money(allMoney());
+
+    pushToWidget(ym);
+  }
+
+  // 打包成 App 后，把本月数据同步给桌面小组件；浏览器里没有该对象则跳过
+  function pushToWidget(ym) {
+    if (!window.AndroidBridge || typeof AndroidBridge.syncSummary !== 'function') return;
+    try {
+      AndroidBridge.syncSummary(money(monthMoney(ym)), days(monthDays(ym)), money(allMoney()));
+    } catch (err) { }
+  }
+
+  function renderCalendar() {
+    var y = view.y, m = view.m;
+    var isCur = y === today.getFullYear() && m === today.getMonth();
+    var custom = state.mode === 'custom';
+
+    $('monthTitle').innerHTML = (y + '年' + (m + 1) + '月') + (isCur ? '' : '<i>回到本月</i>');
+
+    var grid = $('grid');
+    grid.innerHTML = '';
+
+    var lead = (new Date(y, m, 1).getDay() + 6) % 7;
+    var dim = new Date(y, m + 1, 0).getDate();
+    var preDim = new Date(y, m, 0).getDate();
+    var ym = ymOf(y, m);
+    var rec = state.records[ym] || {};
+    var rows = Math.ceil((lead + dim) / 7);
+    var frag = document.createDocumentFragment();
+
+    for (var i = 0, total = rows * 7; i < total; i++) {
+      var d = i - lead + 1;
+      var btn = document.createElement('button');
+      var label = document.createElement('span');
+      var halfTag = false;
+
+      btn.type = 'button';
+      btn.className = 'day';
+
+      if (d < 1 || d > dim) {
+        label.textContent = d < 1 ? preDim + d : d - dim;
+        btn.classList.add('out');
+        btn.dataset.nav = d < 1 ? '-1' : '1';
+        btn.appendChild(label);
+      } else {
+        label.textContent = d;
+        var key = ym + '-' + pad(d);
+        var v = parseFloat(rec[key]) || 0;
+        var dow = (lead + i) % 7;
+        if (dow >= 5) btn.classList.add('weekend');
+        if (v >= 1) btn.classList.add('full');
+        else if (v > 0) { btn.classList.add('half'); halfTag = true; }
+        if (isCur && d === today.getDate()) btn.classList.add('today');
+        btn.dataset.key = key;
+        btn.setAttribute('aria-label', (m + 1) + '月' + d + '日' +
+          (v >= 1 ? '，全天出勤' : v > 0 ? '，半天出勤' : ''));
+
+        btn.appendChild(label);
+
+        if (custom && v > 0) {
+          var amt = document.createElement('em');
+          amt.className = 'amt';
+          amt.textContent = amtShort(amountOf(key, v));
+          btn.appendChild(amt);
+        } else if (halfTag) {
+          var tag = document.createElement('i');
+          tag.className = 'tag';
+          tag.textContent = '半';
+          btn.appendChild(tag);
+        }
+      }
+      frag.appendChild(btn);
+    }
+    grid.appendChild(frag);
+  }
+
+  function renderStats() {
+    $('yearLabel').textContent = statYear + '年';
+
+    var total = 0, daysTotal = 0, monthCount = 0, list = [];
+    for (var m = 0; m < 12; m++) {
+      var ym = statYear + '-' + pad(m + 1);
+      var d = monthDays(ym), a = monthMoney(ym);
+      total += a;
+      daysTotal += d;
+      if (d > 0) { monthCount++; list.push({ m: m, ym: ym, d: d, a: a }); }
+    }
+
+    $('yearAmount').textContent = money(total);
+    $('yearDays').textContent = days(daysTotal);
+    $('yearMonths').textContent = monthCount;
+
+    if (!list.length) {
+      $('monthChips').innerHTML = '<div class="chip-empty">今年还没有记录～ 点日历开始记账吧</div>';
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      var isCur = statYear === today.getFullYear() && r.m === today.getMonth();
+      html += '<button class="chip' + (isCur ? ' current' : '') + '" type="button" data-ym="' + r.ym + '">' +
+        '<b>' + (r.m + 1) + '月' + (isCur ? ' · 本月' : '') + '</b>' +
+        '<span>' + days(r.d) + ' 天 · ¥' + money(r.a) + '</span>' +
+        '</button>';
+    }
+    $('monthChips').innerHTML = html;
+  }
+
+  function renderAll() {
+    renderSettings();
+    renderCalendar();
+    renderTotals();
+    renderStats();
+  }
+
+  /* ---------- 交互 ---------- */
+  function shiftMonth(delta) {
+    var d = new Date(view.y, view.m + delta, 1);
+    view.y = d.getFullYear();
+    view.m = d.getMonth();
+    statYear = view.y;
+    renderAll();
+  }
+
+  $('prev').addEventListener('click', function () { shiftMonth(-1); });
+  $('next').addEventListener('click', function () { shiftMonth(1); });
+
+  $('monthTitle').addEventListener('click', function () {
+    if (view.y === today.getFullYear() && view.m === today.getMonth()) return;
+    view.y = today.getFullYear();
+    view.m = today.getMonth();
+    statYear = view.y;
+    renderAll();
+  });
+
+  $('yearPrev').addEventListener('click', function () { statYear--; renderStats(); });
+  $('yearNext').addEventListener('click', function () { statYear++; renderStats(); });
+
+  $('monthChips').addEventListener('click', function (e) {
+    var chip = e.target.closest('.chip');
+    if (!chip) return;
+    var parts = chip.dataset.ym.split('-');
+    view.y = parseInt(parts[0], 10);
+    view.m = parseInt(parts[1], 10) - 1;
+    statYear = view.y;
+    renderAll();
+    var title = $('monthTitle');
+    if (title.scrollIntoView) title.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  $('grid').addEventListener('click', function (e) {
+    var btn = e.target.closest('.day');
+    if (!btn) return;
+
+    if (btn.dataset.nav) { shiftMonth(parseInt(btn.dataset.nav, 10)); return; }
+    if (!btn.dataset.key) return;
+
+    if (state.mode === 'custom') { openSheet(btn.dataset.key); return; }
+
+    var ym = ymOf(view.y, view.m);
+    var key = btn.dataset.key;
+    var rec = state.records[ym] || (state.records[ym] = {});
+    var cur = parseFloat(rec[key]) || 0;
+
+    if (markMode === '0') {
+      if (!cur) return;
+      delete rec[key];
+    } else {
+      var val = parseFloat(markMode);
+      if (cur === val) delete rec[key];
+      else rec[key] = val;
+    }
+    if (!Object.keys(rec).length) delete state.records[ym];
+
+    save();
+    renderAll();
+    if (navigator.vibrate) { try { navigator.vibrate(8); } catch (err) {} }
+  });
+
+  each(document.querySelectorAll('[data-mode]'), function (b) {
+    b.addEventListener('click', function () {
+      markMode = b.dataset.mode;
+      each(document.querySelectorAll('[data-mode]'), function (x) {
+        x.classList.toggle('active', x === b);
+      });
+    });
+  });
+
+  each(document.querySelectorAll('[data-pay]'), function (b) {
+    b.addEventListener('click', function () {
+      if (state.mode === b.dataset.pay) return;
+      state.mode = b.dataset.pay;
+      save();
+      renderAll();
+    });
+  });
+
+  $('fillWorkdays').addEventListener('click', function () {
+    var ym = ymOf(view.y, view.m);
+    var rec = state.records[ym] || (state.records[ym] = {});
+    var dim = new Date(view.y, view.m + 1, 0).getDate();
+    for (var d = 1; d <= dim; d++) {
+      var dow = (new Date(view.y, view.m, d).getDay() + 6) % 7;
+      if (dow < 5) rec[ym + '-' + pad(d)] = 1;
+    }
+    save();
+    renderAll();
+  });
+
+  $('clearMonth').addEventListener('click', function () {
+    var ym = ymOf(view.y, view.m);
+    if (!state.records[ym]) return;
+    openDialog('清空本月记录',
+      '确定清空 ' + view.y + '年' + (view.m + 1) + '月 的全部记录吗？清空后无法恢复。',
+      '清空', '再想想', function () {
+        for (var k in state.records[ym]) {
+          if (has(state.records[ym], k)) delete state.custom[k];
+        }
+        delete state.records[ym];
+        save();
+        renderAll();
+      });
+  });
+
+  var wageInput = $('wageInput');
+  wageInput.value = state.dailyWage;
+  var lastMainWage = state.dailyWage;
+  wageInput.addEventListener('input', function () {
+    var v = parseFloat(wageInput.value);
+    if (!isFinite(v) || v < 0) v = 0;
+    if (v > lastMainWage && v > 0) queueToast();
+    lastMainWage = v;
+    state.dailyWage = v;
+    save();
+    renderAll();
+  });
+
+  /* ---------- 按天设薪弹层 ---------- */
+  var editKey = null;
+  var sheetStatus = 1;
+  var lastWageVal = 0;
+  var lastToastAt = 0;
+  var toastTimer = null;
+  var toastDebounce = null;
+  var PRAISE = '小宝真棒真棒！又增添了一笔可观的收入，但是也要注意劳逸结合，小宝身体最重要，小宝辛苦辛苦';
+
+  function queueToast() {
+    if (toastDebounce) clearTimeout(toastDebounce);
+    toastDebounce = setTimeout(function () { toastDebounce = null; showToast(); }, 700);
+  }
+
+  function showToast() {
+    var now = new Date().getTime();
+    if (now - lastToastAt < 2500) return;
+    lastToastAt = now;
+    $('toastText').textContent = PRAISE;
+    var box = $('toast');
+    var sheet = $('sheet');
+    var bottom = 18;
+    if (sheet.classList.contains('show')) {
+      var rect = sheet.getBoundingClientRect();
+      var h = window.innerHeight - rect.top;
+      if (h > 0) bottom = h + 10;
+    }
+    box.style.bottom = bottom + 'px';
+    box.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { box.classList.remove('show'); }, 5200);
+  }
+
+  $('toast').addEventListener('click', function () {
+    $('toast').classList.remove('show');
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  });
+
+  var dlgOnOk = null;
+
+  function syncLock() {
+    document.body.classList.toggle('lock',
+      $('sheet').classList.contains('show') || $('dlg').classList.contains('show'));
+  }
+
+  function openDialog(title, text, okText, cancelText, onOk) {
+    $('dlgTitle').textContent = title;
+    $('dlgText').textContent = text;
+    $('dlgOk').textContent = okText || '确定';
+    $('dlgCancel').textContent = cancelText || '取消';
+    $('dlgCancel').style.display = cancelText === null ? 'none' : '';
+    dlgOnOk = onOk || null;
+    $('dlgMask').classList.add('show');
+    $('dlg').classList.add('show');
+    syncLock();
+  }
+
+  function closeDialog() {
+    $('dlgMask').classList.remove('show');
+    $('dlg').classList.remove('show');
+    syncLock();
+  }
+
+  $('dlgOk').addEventListener('click', function () {
+    var fn = dlgOnOk;
+    dlgOnOk = null;
+    closeDialog();
+    if (fn) fn();
+  });
+  $('dlgCancel').addEventListener('click', function () { dlgOnOk = null; closeDialog(); });
+  $('dlgMask').addEventListener('click', function () { dlgOnOk = null; closeDialog(); });
+
+  function sheetRate() {
+    var raw = $('sheetWage').value.trim();
+    var n = parseFloat(raw);
+    return raw !== '' && isFinite(n) && n >= 0 ? n : state.dailyWage;
+  }
+
+  function syncSheet() {
+    each(document.querySelectorAll('[data-status]'), function (b) {
+      b.classList.toggle('active', parseFloat(b.dataset.status) === sheetStatus);
+    });
+    $('sheetPreview').textContent = money(sheetRate() * sheetStatus);
+    $('petNote').classList.toggle('show', $('sheetWage').value.trim() === '');
+  }
+
+  function openSheet(key) {
+    editKey = key;
+    var parts = key.split('-');
+    var yy = parseInt(parts[0], 10), mm = parseInt(parts[1], 10), dd = parseInt(parts[2], 10);
+    var dObj = new Date(yy, mm - 1, dd);
+    var rec = state.records[yy + '-' + pad(mm)] || {};
+    var cur = parseFloat(rec[key]);
+    sheetStatus = (cur === 1 || cur === 0.5) ? cur : 1;
+
+    $('sheetDate').textContent = mm + '月' + dd + '日';
+    $('sheetSub').textContent = '周' + WEEK[dObj.getDay()] + ' · 默认日薪 ¥' + money(state.dailyWage);
+    $('sheetWage').value = has(state.custom, key) ? state.custom[key] : '';
+    $('sheetWage').placeholder = '默认 ' + money(state.dailyWage);
+    var initV = parseFloat($('sheetWage').value);
+    lastWageVal = isFinite(initV) ? initV : 0;
+
+    syncSheet();
+    $('sheetMask').classList.add('show');
+    $('sheet').classList.add('show');
+    syncLock();
+  }
+
+  function closeSheet() {
+    if (toastDebounce) { clearTimeout(toastDebounce); toastDebounce = null; }
+    $('sheetMask').classList.remove('show');
+    $('sheet').classList.remove('show');
+    syncLock();
+    editKey = null;
+  }
+
+  each(document.querySelectorAll('[data-status]'), function (b) {
+    b.addEventListener('click', function () {
+      sheetStatus = parseFloat(b.dataset.status);
+      syncSheet();
+    });
+  });
+
+  $('sheetWage').addEventListener('input', function () {
+    var v = parseFloat($('sheetWage').value);
+    if (!isFinite(v)) v = 0;
+    if (v > lastWageVal && v > 0) queueToast();
+    lastWageVal = v;
+    syncSheet();
+  });
+  $('sheetClose').addEventListener('click', closeSheet);
+  $('sheetMask').addEventListener('click', closeSheet);
+
+  $('sheetSave').addEventListener('click', function () {
+    if (!editKey) return;
+    var key = editKey;
+    var ym = key.slice(0, 7);
+    var raw = $('sheetWage').value.trim();
+    var w = raw === '' ? null : parseFloat(raw);
+    if (w !== null && (!isFinite(w) || w < 0)) {
+      openDialog('金额不对哦', '请输入正确的工资金额，比如 200 或 200.5。', '知道啦', null);
+      return;
+    }
+
+    if (!state.records[ym]) state.records[ym] = {};
+    if (sheetStatus <= 0) {
+      delete state.records[ym][key];
+      delete state.custom[key];
+    } else {
+      state.records[ym][key] = sheetStatus;
+      if (w === null) delete state.custom[key];
+      else state.custom[key] = w;
+    }
+    if (!Object.keys(state.records[ym]).length) delete state.records[ym];
+
+    var praise = sheetStatus > 0 && (w !== null ? w : state.dailyWage) > 0;
+    save();
+    closeSheet();
+    renderAll();
+    if (praise) showToast();
+  });
+
+  $('sheetDel').addEventListener('click', function () {
+    if (!editKey) return;
+    var key = editKey;
+    var ym = key.slice(0, 7);
+    if (state.records[ym]) {
+      delete state.records[ym][key];
+      if (!Object.keys(state.records[ym]).length) delete state.records[ym];
+    }
+    delete state.custom[key];
+    save();
+    closeSheet();
+    renderAll();
+  });
+
+  /* ---------- 滑动切换月份 ---------- */
+  var startX = 0, startY = 0, tracking = false;
+  var cal = $('calendarCard');
+  cal.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    tracking = true;
+  }, { passive: true });
+  cal.addEventListener('touchend', function (e) {
+    if (!tracking) return;
+    tracking = false;
+    var t = e.changedTouches[0];
+    var dx = t.clientX - startX;
+    var dy = t.clientY - startY;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) shiftMonth(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  var mascotSrc = $('mascotImg').src;
+  $('toastAvatar').src = mascotSrc;
+  each(document.querySelectorAll('.pet-face'), function (im) { im.src = mascotSrc; });
+  if (!storageOK) $('banner').classList.add('show');
+  renderAll();
+})();
+</script>
+</body>
+</html>
